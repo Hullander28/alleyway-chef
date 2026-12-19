@@ -359,7 +359,54 @@
     ctx.restore();
   }
 
+  function drawToppingBadge(ctx, topping, x, y, r) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = topping.color || "#f2c14e";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(40,20,10,0.45)";
+    ctx.stroke();
+    ctx.fillStyle = topping.color === "#f4efe6" || topping.color === "#fff6e8" ? "#3a2410" : "#fff";
+    ctx.font = "bold " + Math.max(7, r - 1) + "px Trebuchet MS, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(topping.name.slice(0, 2), x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawAssembledPlate(ctx, plate, x, y, selected, region) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (selected) {
+      ctx.strokeStyle = "#ffe08a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 16, 30, 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#f4efe6";
+    ctx.beginPath();
+    ctx.ellipse(0, 16, 28, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (!plate || (!plate.base && !plate.dishId && !plate.sideId)) {
+      ctx.restore();
+      return;
+    }
+    const food = plate.food;
+    if (food) drawFoodSprite(ctx, food, 0, -2, 42, plate.burnt ? "burnt" : "ready");
+    (plate.toppings || []).forEach(function (id, i) {
+      const top = AC.toppingById(region, id);
+      if (!top) return;
+      drawToppingBadge(ctx, top, -18 + (i % 4) * 12, 8 + Math.floor(i / 4) * 12, 6);
+    });
+    ctx.restore();
+  }
+
   AC.art = {
+    drawToppingBadge: drawToppingBadge,
+    drawAssembledPlate: drawAssembledPlate,
     clamp: clamp,
     roundRect: roundRect,
     fillRound: fillRound,

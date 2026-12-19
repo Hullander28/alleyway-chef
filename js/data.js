@@ -1,64 +1,27 @@
-/* Alleyway Chef — region, food, upgrade, and scaling data */
+/* Alleyway Chef — assembly kits, regions, shop, and scaling */
 (function (global) {
   "use strict";
 
   const SAVE_KEY = "alleyway-chef-save-v1";
 
   const UPGRADES = [
-    {
-      id: "cookSpeed",
-      name: "Hotter Stations",
-      blurb: "Cook and blend faster.",
-      icon: "🔥",
-      max: 10,
-      baseCost: 28,
-      costStep: 22,
-    },
-    {
-      id: "extraSlots",
-      name: "Extra Burners",
-      blurb: "Add a cooking slot to every station.",
-      icon: "🍳",
-      max: 3,
-      baseCost: 55,
-      costStep: 70,
-    },
-    {
-      id: "burnGuard",
-      name: "Warm Tray",
-      blurb: "Ready food waits longer before it burns.",
-      icon: "🛡️",
-      max: 8,
-      baseCost: 32,
-      costStep: 24,
-    },
-    {
-      id: "payout",
-      name: "Secret Sauce",
-      blurb: "Every dish pays more cash.",
-      icon: "💰",
-      max: 10,
-      baseCost: 30,
-      costStep: 26,
-    },
-    {
-      id: "flair",
-      name: "Cart Flair",
-      blurb: "Regulars wait longer and tip bigger.",
-      icon: "✨",
-      max: 10,
-      baseCost: 26,
-      costStep: 20,
-    },
+    { id: "plates", name: "Extra Plate", blurb: "Add a prep plate. Start with 2, max 4.", max: 2, baseCost: 36, costStep: 40, sprite: "assets/foods/burger.webp" },
+    { id: "burners", name: "Extra Burner", blurb: "Add a grill or cook slot. Start with 2, max 4.", max: 2, baseCost: 42, costStep: 48, sprite: "assets/foods/prop_chili.webp" },
+    { id: "fryers", name: "Extra Fryer", blurb: "Add a fryer or side basket. Start with 1, max 3.", max: 2, baseCost: 40, costStep: 46, sprite: "assets/foods/fries.webp" },
+    { id: "cookSpeed", name: "Burner Speed", blurb: "Grill, blend, and simmer faster.", max: 8, baseCost: 28, costStep: 22, sprite: "assets/foods/prop_chili.webp" },
+    { id: "frySpeed", name: "Fryer Speed", blurb: "Sides finish faster.", max: 8, baseCost: 26, costStep: 20, sprite: "assets/foods/fries.webp" },
+    { id: "burnGuard", name: "Warmer / Burn-Guard", blurb: "Ready food waits longer before it burns.", max: 8, baseCost: 32, costStep: 24, sprite: "assets/foods/prop_star.webp" },
+    { id: "payout", name: "Ingredient Quality", blurb: "Every topping and dish pays more.", max: 8, baseCost: 30, costStep: 26, sprite: "assets/foods/prop_coin.webp" },
+    { id: "flair", name: "Cart Flair", blurb: "Regulars wait longer and tip bigger.", max: 8, baseCost: 26, costStep: 20, sprite: "assets/foods/prop_star.webp" },
   ];
 
   const CUSTOMERS = [
-    { id: "office", name: "Sleepy Office", kind: "human" },
-    { id: "biker", name: "Gentle Biker", kind: "human" },
-    { id: "medic", name: "Cheerful Medic", kind: "human" },
-    { id: "bear", name: "Hoodie Bear", kind: "animal" },
-    { id: "panda", name: "Scarf Panda", kind: "animal" },
-    { id: "calico", name: "Beanie Calico", kind: "animal" },
+    { id: "office", name: "Sleepy Office" },
+    { id: "biker", name: "Gentle Biker" },
+    { id: "medic", name: "Cheerful Medic" },
+    { id: "bear", name: "Hoodie Bear" },
+    { id: "panda", name: "Scarf Panda" },
+    { id: "calico", name: "Beanie Calico" },
   ];
 
   const CUSTOMER_SPRITES = {
@@ -79,21 +42,29 @@
     title: "assets/backgrounds/bg_title.webp",
   };
 
-  function food(id, name, station, sprite, pay, cook, extra) {
+  function sprite(name) {
+    return "assets/foods/" + name;
+  }
+
+  function topping(id, name, color, unlock) {
+    return { id: id, name: name, color: color, unlock: unlock || 0, start: !unlock };
+  }
+
+  function dish(id, name, spriteName, pay, cook, extra) {
     return Object.assign(
       {
-        id,
-        name,
-        station,
-        sprite: "assets/foods/" + sprite,
-        icon: sprite,
-        pay,
-        cook,
-        burn: 3.4,
-        unlock: 0,
+        id: id,
+        name: name,
+        sprite: sprite(spriteName),
+        pay: pay,
+        cook: cook,
+        burn: 3.6,
         start: true,
-        topping: null,
-        comboOf: null,
+        unlock: 0,
+        kind: "build",
+        base: null,
+        cookable: null,
+        station: "cook",
       },
       extra || {}
     );
@@ -105,79 +76,74 @@
       name: "American Alley",
       short: "American",
       bg: "assets/backgrounds/bg_american.webp",
-      tagline: "Burgers, dogs, and a midnight grill.",
-      stations: [
-        { id: "grill", name: "Grill", verb: "Grill" },
-        { id: "fryer", name: "Fryer", verb: "Fry" },
+      cookName: "Grill",
+      sideName: "Fryer",
+      bases: [
+        { id: "burgerbun", name: "Bun", dish: "burger" },
+        { id: "dogbun", name: "Dog Bun", dish: "hotdog" },
       ],
-      unlockStations: { shake: { id: "blender", name: "Blender", verb: "Blend" } },
-      palette: {
-        skyTop: "#1b2450",
-        skyBot: "#3a2a4a",
-        wall: "#6b3a32",
-        wallDark: "#3d221c",
-        brick: "#8a4a3a",
-        accent: "#ffcc4d",
-        lantern: "#ff6b4a",
-        neon: "#ffd36a",
-        floor: "#2a1c18",
-        cart: "#c43b32",
-        cartTrim: "#f4e2b8",
-        glow: "rgba(255, 170, 70, 0.35)",
-      },
+      cookables: [
+        { id: "patty", name: "Patty", dish: "burger", station: "cook" },
+        { id: "dog", name: "Hot Dog", dish: "hotdog", station: "cook" },
+      ],
+      sides: [
+        { id: "fries", name: "Fries", dish: "fries", station: "side" },
+        { id: "rings", name: "Onion Rings", dish: "rings", station: "side" },
+      ],
+      drinks: [{ id: "shake", name: "Milkshake", dish: "shake", station: "blend", unlock: 56 }],
+      toppings: [
+        topping("cheese", "Cheese", "#f2c14e"),
+        topping("ketchup", "Ketchup", "#d7263d"),
+        topping("lettuce", "Lettuce", "#5fbf4a", 34),
+        topping("tomato", "Tomato", "#e24b3b", 38),
+        topping("onion", "Onion", "#d9c27a", 42),
+        topping("mustard", "Mustard", "#e0b040", 46),
+        topping("chili", "Chili", "#c4452d", 52),
+      ],
       foods: [
-        food("burger", "Hamburger", "grill", "burger.webp", 14, 4.4),
-        food("hotdog", "Hot Dog", "grill", "hotdog.webp", 12, 3.8),
-        food("fries", "Fries", "fryer", "fries.webp", 11, 3.6),
-        food("rings", "Onion Rings", "fryer", "onion_rings.webp", 12, 4.0),
-        food("cheeseburger", "Cheeseburger", "grill", "cheeseburger.webp", 20, 4.6, {
-          start: false,
-          unlock: 42,
-          comboOf: "burger",
-          topping: "cheese",
-        }),
-        food("chilidog", "Chili Dog", "grill", "chilidog.webp", 19, 4.2, {
-          start: false,
-          unlock: 48,
-          comboOf: "hotdog",
-          topping: "chili",
-        }),
-        food("shake", "Milkshake", "blender", "milkshake.webp", 18, 3.4, {
-          start: false,
-          unlock: 56,
-        }),
+        dish("burger", "Hamburger", "burger.webp", 14, 4.2, { base: "burgerbun", cookable: "patty" }),
+        dish("hotdog", "Hot Dog", "hotdog.webp", 12, 3.8, { base: "dogbun", cookable: "dog" }),
+        dish("fries", "Fries", "fries.webp", 11, 3.5, { kind: "side", station: "side" }),
+        dish("rings", "Onion Rings", "onion_rings.webp", 12, 3.8, { kind: "side", station: "side" }),
+        dish("shake", "Milkshake", "milkshake.webp", 18, 3.2, { kind: "drink", station: "blend", start: false, unlock: 56 }),
       ],
+      foodsLegacy: ["cheeseburger", "chilidog"],
     },
     {
       id: "mexican",
       name: "Mexican Street Cart",
       short: "Mexican",
       bg: "assets/backgrounds/bg_mexican.webp",
-      tagline: "Tacos, elote, and cinnamon sugar.",
-      stations: [
-        { id: "grill", name: "Plancha", verb: "Grill" },
-        { id: "fryer", name: "Fryer", verb: "Fry" },
+      cookName: "Plancha",
+      sideName: "Fryer",
+      bases: [
+        { id: "tortilla", name: "Tortilla", dish: "taco" },
+        { id: "shell", name: "Quesa Shell", dish: "quesadilla" },
       ],
-      palette: {
-        skyTop: "#2a1848",
-        skyBot: "#c45a2a",
-        wall: "#c46a3a",
-        wallDark: "#6e3018",
-        brick: "#e08a4a",
-        accent: "#2ec4b6",
-        lantern: "#ff4d8d",
-        neon: "#ffe066",
-        floor: "#3a2218",
-        cart: "#1f8a7a",
-        cartTrim: "#ffe8a3",
-        glow: "rgba(255, 120, 60, 0.38)",
-      },
+      cookables: [
+        { id: "tacoFill", name: "Taco Fill", dish: "taco", station: "cook" },
+        { id: "quesaFill", name: "Quesa Fill", dish: "quesadilla", station: "cook" },
+        { id: "corn", name: "Corn", dish: "elote", station: "cook" },
+      ],
+      sides: [
+        { id: "churro", name: "Churro", dish: "churro", station: "side" },
+        { id: "nachos", name: "Loaded Fries", dish: "nachos", station: "side", unlock: 58 },
+      ],
+      drinks: [],
+      toppings: [
+        topping("salsa", "Salsa", "#d7263d"),
+        topping("cheese", "Cheese", "#f2c14e"),
+        topping("guac", "Guac", "#6fbf4a", 34),
+        topping("cream", "Crema", "#f4efe6", 38),
+        topping("jalapeno", "Jalapeno", "#3f9d4a", 42),
+        topping("lime", "Lime", "#b6d94a", 46),
+      ],
       foods: [
-        food("taco", "Street Taco", "grill", "taco.webp", 15, 4.0),
-        food("elote", "Elote", "grill", "elote.webp", 14, 4.3),
-        food("quesadilla", "Quesadilla", "grill", "quesadilla.webp", 16, 4.5),
-        food("churro", "Churro", "fryer", "churros.webp", 13, 3.7),
-        food("nachos", "Loaded Fries", "fryer", "loaded_fries.webp", 20, 4.0, { start: false, unlock: 58 }),
+        dish("taco", "Street Taco", "taco.webp", 15, 4.0, { base: "tortilla", cookable: "tacoFill" }),
+        dish("elote", "Elote", "elote.webp", 14, 4.2, { cookable: "corn" }),
+        dish("quesadilla", "Quesadilla", "quesadilla.webp", 16, 4.4, { base: "shell", cookable: "quesaFill" }),
+        dish("churro", "Churro", "churros.webp", 13, 3.6, { kind: "side", station: "side" }),
+        dish("nachos", "Loaded Fries", "loaded_fries.webp", 20, 3.9, { kind: "side", station: "side", start: false, unlock: 58 }),
       ],
     },
     {
@@ -185,32 +151,33 @@
       name: "Smoothie & Juice Cart",
       short: "Smoothie",
       bg: "assets/backgrounds/bg_smoothie.webp",
-      tagline: "Fast blenders, bright cups, happy regulars.",
-      stations: [
-        { id: "blender", name: "Blender A", verb: "Blend" },
-        { id: "blender2", name: "Blender B", verb: "Blend" },
-        { id: "bowl", name: "Bowl Bar", verb: "Scoop" },
+      cookName: "Blender",
+      sideName: "Bowl Bar",
+      bases: [
+        { id: "cup", name: "Cup", dish: "berry" },
+        { id: "bowlcup", name: "Bowl", dish: "acai" },
       ],
-      palette: {
-        skyTop: "#12324a",
-        skyBot: "#1f8a78",
-        wall: "#2a9d8f",
-        wallDark: "#145e56",
-        brick: "#3dbeb0",
-        accent: "#ff5d8f",
-        lantern: "#ffd166",
-        neon: "#80ffdb",
-        floor: "#16352f",
-        cart: "#ff6b9a",
-        cartTrim: "#fff3c4",
-        glow: "rgba(80, 255, 210, 0.32)",
-      },
+      cookables: [
+        { id: "berryBase", name: "Berry Base", dish: "berry", station: "cook" },
+        { id: "mangoBase", name: "Mango Base", dish: "mango", station: "cook" },
+        { id: "greenBase", name: "Green Base", dish: "detox", station: "cook" },
+        { id: "pbBase", name: "PB Base", dish: "pbbanana", station: "cook" },
+      ],
+      sides: [{ id: "acai", name: "Acai Bowl", dish: "acai", station: "side", unlock: 52 }],
+      drinks: [],
+      toppings: [
+        topping("honey", "Honey", "#e0b040"),
+        topping("berries", "Berries", "#7a3cff"),
+        topping("granola", "Granola", "#c9843a", 32),
+        topping("whip", "Whip", "#fff6e8", 36),
+        topping("chia", "Chia", "#4a4038", 40),
+      ],
       foods: [
-        food("berry", "Berry Blast", "blender", "smoothie_berry.webp", 14, 3.0),
-        food("mango", "Mango-Pineapple", "blender", "smoothie_mango.webp", 15, 3.1),
-        food("detox", "Green Detox", "blender2", "smoothie_green.webp", 14, 3.2),
-        food("pbbanana", "PB-Banana", "blender2", "smoothie_pb.webp", 16, 3.3),
-        food("acai", "Acai Bowl", "bowl", "acai_bowl.webp", 18, 3.4, { start: false, unlock: 52 }),
+        dish("berry", "Berry Blast", "smoothie_berry.webp", 14, 3.0, { base: "cup", cookable: "berryBase" }),
+        dish("mango", "Mango-Pineapple", "smoothie_mango.webp", 15, 3.1, { base: "cup", cookable: "mangoBase" }),
+        dish("detox", "Green Detox", "smoothie_green.webp", 14, 3.2, { base: "cup", cookable: "greenBase" }),
+        dish("pbbanana", "PB-Banana", "smoothie_pb.webp", 16, 3.2, { base: "cup", cookable: "pbBase" }),
+        dish("acai", "Acai Bowl", "acai_bowl.webp", 18, 3.3, { kind: "side", station: "side", start: false, unlock: 52 }),
       ],
     },
     {
@@ -218,31 +185,32 @@
       name: "Vegetarian Street Stand",
       short: "Veggie",
       bg: "assets/backgrounds/bg_vegetarian.webp",
-      tagline: "Crisp falafel, skewers, and warm pita.",
-      stations: [
-        { id: "grill", name: "Grill", verb: "Grill" },
-        { id: "fryer", name: "Fryer", verb: "Fry" },
-        { id: "oven", name: "Oven", verb: "Bake" },
+      cookName: "Grill",
+      sideName: "Fryer",
+      bases: [
+        { id: "wrap", name: "Wrap", dish: "falafel" },
+        { id: "pitaBase", name: "Pita", dish: "pita" },
       ],
-      palette: {
-        skyTop: "#1a2e24",
-        skyBot: "#4a6b3a",
-        wall: "#6b8f4e",
-        wallDark: "#2f4a28",
-        brick: "#8aaa62",
-        accent: "#f4d35e",
-        lantern: "#ee964b",
-        neon: "#d8f3a0",
-        floor: "#24301c",
-        cart: "#3d6b3a",
-        cartTrim: "#f3e9c8",
-        glow: "rgba(180, 230, 90, 0.3)",
-      },
+      cookables: [
+        { id: "falafelRaw", name: "Falafel", dish: "falafel", station: "cook" },
+        { id: "skewerRaw", name: "Skewer", dish: "skewer", station: "cook" },
+        { id: "pitaRaw", name: "Pita Fill", dish: "pita", station: "cook" },
+      ],
+      sides: [{ id: "cauli", name: "Cauli Bites", dish: "cauli", station: "side" }],
+      drinks: [],
+      toppings: [
+        topping("hummus", "Hummus", "#e8c98a"),
+        topping("greens", "Greens", "#5fbf4a"),
+        topping("tahini", "Tahini", "#d9c27a", 32),
+        topping("feta", "Feta", "#f4efe6", 36),
+        topping("tomato", "Tomato", "#e24b3b", 40),
+        topping("pickles", "Pickles", "#7aaa3a", 44),
+      ],
       foods: [
-        food("falafel", "Falafel Wrap", "fryer", "falafel_wrap.webp", 15, 3.8),
-        food("skewer", "Veggie Skewer", "grill", "veggie_skewer.webp", 14, 4.2),
-        food("pita", "Loaded Pita", "grill", "loaded_pita.webp", 16, 4.4),
-        food("cauli", "Cauli Bites", "fryer", "cauliflower_bites.webp", 13, 3.6),
+        dish("falafel", "Falafel Wrap", "falafel_wrap.webp", 15, 3.8, { base: "wrap", cookable: "falafelRaw" }),
+        dish("skewer", "Veggie Skewer", "veggie_skewer.webp", 14, 4.1, { cookable: "skewerRaw" }),
+        dish("pita", "Loaded Pita", "loaded_pita.webp", 16, 4.3, { base: "pitaBase", cookable: "pitaRaw" }),
+        dish("cauli", "Cauli Bites", "cauliflower_bites.webp", 13, 3.5, { kind: "side", station: "side" }),
       ],
     },
     {
@@ -250,31 +218,33 @@
       name: "Tokyo Night Market",
       short: "Tokyo",
       bg: "assets/backgrounds/bg_tokyo.webp",
-      tagline: "Lanterns, ramen steam, and sweet taiyaki.",
-      stations: [
-        { id: "grill", name: "Yakitori", verb: "Grill" },
-        { id: "pot", name: "Ramen Pot", verb: "Simmer" },
-        { id: "oven", name: "Taiyaki Iron", verb: "Bake" },
+      cookName: "Grill",
+      sideName: "Pot",
+      bases: [
+        { id: "ramenBowl", name: "Ramen Bowl", dish: "ramen" },
+        { id: "skewerStick", name: "Skewer", dish: "yakitori" },
       ],
-      palette: {
-        skyTop: "#0b1028",
-        skyBot: "#2a1850",
-        wall: "#2c2458",
-        wallDark: "#14102c",
-        brick: "#3d3470",
-        accent: "#ff4fa3",
-        lantern: "#ff5a5a",
-        neon: "#5cf0ff",
-        floor: "#12101f",
-        cart: "#d7263d",
-        cartTrim: "#ffe8a3",
-        glow: "rgba(255, 70, 140, 0.34)",
-      },
+      cookables: [
+        { id: "yakitoriRaw", name: "Yakitori", dish: "yakitori", station: "cook" },
+        { id: "ramenRaw", name: "Ramen", dish: "ramen", station: "side" },
+        { id: "gyozaRaw", name: "Gyoza", dish: "gyoza", station: "side" },
+        { id: "taiyakiRaw", name: "Taiyaki", dish: "taiyaki", station: "cook" },
+      ],
+      sides: [],
+      drinks: [],
+      toppings: [
+        topping("egg", "Egg", "#f2c14e"),
+        topping("scallion", "Scallion", "#5fbf4a"),
+        topping("nori", "Nori", "#1f3d2a", 32),
+        topping("teriyaki", "Teriyaki", "#6a3218", 36),
+        topping("sesame", "Sesame", "#f4efe6", 40),
+        topping("chilioil", "Chili Oil", "#d7263d", 44),
+      ],
       foods: [
-        food("yakitori", "Yakitori", "grill", "yakitori.webp", 15, 3.9),
-        food("ramen", "Ramen Bowl", "pot", "ramen.webp", 18, 4.8),
-        food("gyoza", "Gyoza", "pot", "gyoza.webp", 14, 4.0),
-        food("taiyaki", "Taiyaki", "oven", "taiyaki.webp", 13, 3.7),
+        dish("yakitori", "Yakitori", "yakitori.webp", 15, 3.8, { base: "skewerStick", cookable: "yakitoriRaw" }),
+        dish("ramen", "Ramen Bowl", "ramen.webp", 18, 4.6, { base: "ramenBowl", cookable: "ramenRaw", station: "side" }),
+        dish("gyoza", "Gyoza", "gyoza.webp", 14, 3.9, { kind: "side", station: "side" }),
+        dish("taiyaki", "Taiyaki", "taiyaki.webp", 13, 3.6, { cookable: "taiyakiRaw" }),
       ],
     },
     {
@@ -282,31 +252,32 @@
       name: "Italian Backstreet",
       short: "Italian",
       bg: "assets/backgrounds/bg_italian.webp",
-      tagline: "Brick oven glow and garlic in the air.",
-      stations: [
-        { id: "oven", name: "Brick Oven", verb: "Bake" },
-        { id: "grill", name: "Flat Top", verb: "Grill" },
-        { id: "prep", name: "Sweet Bench", verb: "Plate" },
+      cookName: "Oven",
+      sideName: "Flat Top",
+      bases: [
+        { id: "dough", name: "Dough", dish: "pizza" },
+        { id: "subbun", name: "Sub Bun", dish: "meatball" },
       ],
-      palette: {
-        skyTop: "#2a1830",
-        skyBot: "#8a3a28",
-        wall: "#b85a38",
-        wallDark: "#5a2818",
-        brick: "#d4784a",
-        accent: "#f2c14e",
-        lantern: "#e23d3d",
-        neon: "#ffe6a7",
-        floor: "#2c1814",
-        cart: "#2f6b3a",
-        cartTrim: "#f7efe0",
-        glow: "rgba(255, 140, 60, 0.36)",
-      },
+      cookables: [
+        { id: "pizzaRaw", name: "Pizza", dish: "pizza", station: "cook" },
+        { id: "meatRaw", name: "Meatballs", dish: "meatball", station: "side" },
+        { id: "knotRaw", name: "Knots", dish: "knots", station: "cook" },
+      ],
+      sides: [{ id: "cannoli", name: "Cannoli", dish: "cannoli", station: "side" }],
+      drinks: [],
+      toppings: [
+        topping("marinara", "Marinara", "#d7263d"),
+        topping("mozz", "Mozzarella", "#f4efe6"),
+        topping("basil", "Basil", "#3f9d4a", 32),
+        topping("parm", "Parmesan", "#f2c14e", 36),
+        topping("pepperoni", "Pepperoni", "#c4452d", 40),
+        topping("garlic", "Garlic Butter", "#e0b040", 44),
+      ],
       foods: [
-        food("pizza", "Pizza Slice", "oven", "pizza_slice.webp", 16, 4.6),
-        food("meatball", "Meatball Sub", "grill", "meatball_sub.webp", 17, 4.4),
-        food("knots", "Garlic Knots", "oven", "garlic_knots.webp", 13, 3.8),
-        food("cannoli", "Cannoli", "prep", "cannoli.webp", 15, 3.3),
+        dish("pizza", "Pizza Slice", "pizza_slice.webp", 16, 4.5, { base: "dough", cookable: "pizzaRaw" }),
+        dish("meatball", "Meatball Sub", "meatball_sub.webp", 17, 4.3, { base: "subbun", cookable: "meatRaw", station: "side" }),
+        dish("knots", "Garlic Knots", "garlic_knots.webp", 13, 3.7, { cookable: "knotRaw" }),
+        dish("cannoli", "Cannoli", "cannoli.webp", 15, 3.2, { kind: "side", station: "side" }),
       ],
     },
     {
@@ -314,31 +285,30 @@
       name: "Southern BBQ Alley",
       short: "BBQ",
       bg: "assets/backgrounds/bg_bbq.webp",
-      tagline: "Smoke, sliders, and skillet cornbread.",
-      stations: [
-        { id: "grill", name: "Smoker", verb: "Smoke" },
-        { id: "pot", name: "Sauce Pot", verb: "Simmer" },
-        { id: "oven", name: "Skillet", verb: "Bake" },
+      cookName: "Smoker",
+      sideName: "Skillet",
+      bases: [{ id: "sliderbun", name: "Slider Bun", dish: "slider" }],
+      cookables: [
+        { id: "pork", name: "Pulled Pork", dish: "slider", station: "cook" },
+        { id: "ribsRaw", name: "Ribs", dish: "ribs", station: "cook" },
+        { id: "macRaw", name: "Mac", dish: "mac", station: "side" },
+        { id: "breadRaw", name: "Cornbread", dish: "cornbread", station: "side" },
       ],
-      palette: {
-        skyTop: "#1a1020",
-        skyBot: "#6a2a18",
-        wall: "#6e3a28",
-        wallDark: "#321810",
-        brick: "#8a4a30",
-        accent: "#ffb703",
-        lantern: "#fb8500",
-        neon: "#ffddd2",
-        floor: "#241410",
-        cart: "#9b2226",
-        cartTrim: "#f4e1c1",
-        glow: "rgba(255, 110, 40, 0.4)",
-      },
+      sides: [],
+      drinks: [],
+      toppings: [
+        topping("bbq", "BBQ Sauce", "#8a2a18"),
+        topping("slaw", "Slaw", "#d9c27a"),
+        topping("pickles", "Pickles", "#7aaa3a", 32),
+        topping("cheddar", "Cheddar", "#f2c14e", 36),
+        topping("onions", "Crispy Onion", "#e0b040", 40),
+        topping("jalapeno", "Jalapeno", "#3f9d4a", 44),
+      ],
       foods: [
-        food("slider", "Pork Slider", "grill", "pork_slider.webp", 16, 4.3),
-        food("ribs", "Ribs", "grill", "bbq_ribs.webp", 20, 5.2),
-        food("mac", "Mac & Cheese", "pot", "mac_cheese.webp", 15, 4.4),
-        food("cornbread", "Cornbread", "oven", "cornbread.webp", 13, 3.9),
+        dish("slider", "Pork Slider", "pork_slider.webp", 16, 4.2, { base: "sliderbun", cookable: "pork" }),
+        dish("ribs", "Ribs", "bbq_ribs.webp", 20, 5.0, { cookable: "ribsRaw" }),
+        dish("mac", "Mac & Cheese", "mac_cheese.webp", 15, 4.2, { cookable: "macRaw", station: "side" }),
+        dish("cornbread", "Cornbread", "cornbread.webp", 13, 3.8, { cookable: "breadRaw", station: "side" }),
       ],
     },
   ];
@@ -348,20 +318,28 @@
   }
 
   function foodById(region, id) {
-    return region.foods.find((f) => f.id === id) || null;
+    return region.foods.find(function (f) { return f.id === id; }) || null;
+  }
+
+  function toppingById(region, id) {
+    return region.toppings.find(function (t) { return t.id === id; }) || null;
   }
 
   function startingFoods(region) {
-    return region.foods.filter((f) => f.start).map((f) => f.id);
+    return region.foods.filter(function (f) { return f.start; }).map(function (f) { return f.id; });
+  }
+
+  function startingToppings(region) {
+    return region.toppings.filter(function (t) { return t.start; }).map(function (t) { return t.id; });
   }
 
   function upgradeCost(upgrade, level, tour) {
     const t = Math.max(0, tour - 1);
-    return Math.round(upgrade.baseCost + level * upgrade.costStep + t * 18 + level * t * 6);
+    return Math.round(upgrade.baseCost + level * upgrade.costStep + t * 16 + level * t * 5);
   }
 
-  function foodUnlockCost(foodItem, tour) {
-    return Math.round(foodItem.unlock + Math.max(0, tour - 1) * 22);
+  function unlockCost(amount, tour) {
+    return Math.round(amount + Math.max(0, tour - 1) * 18);
   }
 
   function roundsPerRegion() {
@@ -369,38 +347,36 @@
   }
 
   function roundDuration(globalRound, qa) {
-    if (qa) return 14;
-    const base = 74 - Math.min(14, Math.floor((globalRound - 1) * 0.7));
-    return Math.max(60, base);
+    if (qa) return 16;
+    return Math.max(60, 74 - Math.min(14, Math.floor((globalRound - 1) * 0.7)));
   }
 
   function cashGoal(globalRound, tour, regionIndex) {
-    const r = globalRound;
-    return Math.round(68 + r * 16 + (tour - 1) * 55 + regionIndex * 6);
+    return Math.round(72 + globalRound * 16 + (tour - 1) * 55 + regionIndex * 6);
   }
 
   function spawnInterval(globalRound, tour) {
-    return Math.max(1.15, 3.15 - globalRound * 0.07 - (tour - 1) * 0.12);
+    return Math.max(1.2, 3.2 - globalRound * 0.06 - (tour - 1) * 0.1);
   }
 
   function patienceBase(globalRound, tour, flair) {
-    const raw = 16.5 - globalRound * 0.18 - (tour - 1) * 0.7;
-    return Math.max(7.2, raw) * (1 + flair * 0.07);
+    const raw = 18 - globalRound * 0.16 - (tour - 1) * 0.6;
+    return Math.max(8, raw) * (1 + flair * 0.07);
   }
 
-  function cookTime(foodItem, cookSpeed, qa) {
-    const speed = 1 + cookSpeed * 0.07;
-    const t = foodItem.cook / speed;
-    return qa ? t * 0.32 : t;
+  function cookTime(foodItem, speedLevel, qa) {
+    const t = foodItem.cook / (1 + speedLevel * 0.07);
+    return qa ? t * 0.28 : t;
   }
 
   function burnWindow(foodItem, burnGuard, qa) {
     const t = foodItem.burn + burnGuard * 0.45;
-    return qa ? t * 0.45 : t;
+    return qa ? t * 0.5 : t;
   }
 
-  function dishPay(foodItem, payout, tour) {
-    return Math.round(foodItem.pay * (1 + payout * 0.09) * (1 + (tour - 1) * 0.18));
+  function dishPay(foodItem, toppingCount, payout, tour) {
+    const base = foodItem.pay + toppingCount * 3;
+    return Math.round(base * (1 + payout * 0.09) * (1 + (tour - 1) * 0.18));
   }
 
   function starThresholds(goal) {
@@ -415,21 +391,46 @@
     return 0;
   }
 
+  function plateCount(save) {
+    return Math.min(4, 2 + (save.upgrades.plates | 0));
+  }
+
+  function burnerCount(save) {
+    return Math.min(4, 2 + (save.upgrades.burners | 0));
+  }
+
+  function fryerCount(save) {
+    return Math.min(3, 1 + (save.upgrades.fryers | 0));
+  }
+
   function defaultSave() {
-    const unlocked = {};
-    REGIONS.forEach((region) => {
-      unlocked[region.id] = startingFoods(region);
+    const unlockedFoods = {};
+    const unlockedToppings = {};
+    REGIONS.forEach(function (region) {
+      unlockedFoods[region.id] = startingFoods(region);
+      unlockedToppings[region.id] = startingToppings(region);
     });
     return {
-      version: 1,
+      version: 2,
       cash: 0,
       lifetimeCash: 0,
       tour: 1,
       regionIndex: 0,
       roundInRegion: 1,
       globalRound: 1,
-      upgrades: { cookSpeed: 0, extraSlots: 0, burnGuard: 0, payout: 0, flair: 0 },
-      unlockedFoods: unlocked,
+      upgrades: {
+        plates: 0,
+        burners: 0,
+        fryers: 0,
+        cookSpeed: 0,
+        frySpeed: 0,
+        burnGuard: 0,
+        payout: 0,
+        flair: 0,
+        extraSlots: 0,
+      },
+      unlockedFoods: unlockedFoods,
+      unlockedToppings: unlockedToppings,
       bestStars: {},
       muted: false,
       tutorialSeen: false,
@@ -446,9 +447,12 @@
   global.AC.REGIONS = REGIONS;
   global.AC.regionByIndex = regionByIndex;
   global.AC.foodById = foodById;
+  global.AC.toppingById = toppingById;
   global.AC.startingFoods = startingFoods;
+  global.AC.startingToppings = startingToppings;
   global.AC.upgradeCost = upgradeCost;
-  global.AC.foodUnlockCost = foodUnlockCost;
+  global.AC.unlockCost = unlockCost;
+  global.AC.foodUnlockCost = function (foodItem, tour) { return unlockCost(foodItem.unlock, tour); };
   global.AC.roundsPerRegion = roundsPerRegion;
   global.AC.roundDuration = roundDuration;
   global.AC.cashGoal = cashGoal;
@@ -459,5 +463,8 @@
   global.AC.dishPay = dishPay;
   global.AC.starThresholds = starThresholds;
   global.AC.starsForCash = starsForCash;
+  global.AC.plateCount = plateCount;
+  global.AC.burnerCount = burnerCount;
+  global.AC.fryerCount = fryerCount;
   global.AC.defaultSave = defaultSave;
 })(window);

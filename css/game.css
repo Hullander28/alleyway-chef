@@ -164,6 +164,18 @@ body {
   height: 42px;
 }
 
+.shop-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #2a1810;
+  flex: 0 0 42px;
+}
+
 .coin-ico {
   width: 18px;
   height: 18px;
@@ -196,9 +208,10 @@ body {
 }
 
 #muteBtn,
+#hudSettingsBtn,
 .icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border: 0;
   border-radius: 14px;
   background: rgba(20, 12, 16, 0.7);
