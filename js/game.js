@@ -19,6 +19,21 @@
     const right = b.slice().sort().join("|");
     return left === right;
   }
+  function haptic(pattern) {
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(pattern);
+    } catch (err) {
+      /* iOS and desktop ignore vibration */
+    }
+  }
+  function springPop(age) {
+    if (age == null || age > 0.32) return 1;
+    const t = Math.max(0, Math.min(1, age / 0.32));
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    const back = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    return 0.82 + 0.18 * back;
+  }
 
   function Game(canvas, ui) {
     this.canvas = canvas;
@@ -205,7 +220,10 @@
       flash: 0,
       hint: "",
       plateShake: 0,
+      flights: [],
+      pops: [],
     };
+    this.pressed = null;
     this.spawnCustomer();
     this.spawnCustomer();
     this.mode = "playing";
@@ -258,6 +276,11 @@
     }
     if (r.flash > 0) r.flash -= dt;
     if (r.plateShake > 0) r.plateShake -= dt;
+    r.flights.forEach(function (f) { f.t += dt; });
+    r.flights = r.flights.filter(function (f) { return f.t < f.dur; });
+    r.pops.forEach(function (p) { p.age += dt; });
+    r.pops = r.pops.filter(function (p) { return p.age < 0.34; });
+    if (this.cashBump > 0) this.cashBump -= dt;
     r.spawnTimer -= dt;
     if (r.spawnTimer <= 0) {
       this.spawnCustomer();
@@ -399,6 +422,40 @@
     this.round.popups.push({ x: x, y: y, text: text, color: color, life: 1, big: !!big });
   };
 
+  Game.prototype.pop = function (x, y) {
+    if (!this.round) return;
+    this.round.pops.push({ x: x, y: y, age: 0 });
+  };
+
+  Game.prototype.popScale = function (x, y) {
+    if (!this.round) return 1;
+    let scale = 1;
+    this.round.pops.forEach(function (p) {
+      const dx = p.x - x;
+      const dy = p.y - y;
+      if (dx * dx + dy * dy < 40 * 40) scale = Math.max(scale, springPop(p.age));
+    });
+    return scale;
+  };
+
+  Game.prototype.fly = function (sprite, x0, y0, x1, y1, size) {
+    if (!this.round || !sprite) return;
+    this.round.flights.push({ sprite: sprite, x0: x0, y0: y0, x1: x1, y1: y1, size: size || 36, t: 0, dur: 0.4 });
+  };
+
+  Game.prototype.sparkle = function (x, y) {
+    for (let i = 0; i < 10; i++) {
+      const a = (Math.PI * 2 * i) / 10;
+      this.round.particles.push({
+        x: x,
+        y: y,
+        vx: Math.cos(a) * 70,
+        vy: Math.sin(a) * 70 - 20,
+        life: 0.4,
+      });
+    }
+  };
+
   Game.prototype.layout = function () {
     const r = this.round;
     const plateN = r ? r.plates.length : 2;
@@ -500,6 +557,9 @@
     for (let i = 0; i < L.buttons.length; i++) {
       const b = L.buttons[i];
       if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+        this.pressed = b.item.id;
+        this.pop(b.x + b.w / 2, b.y + b.h / 2);
+        haptic(8);
         this.tapButton(b);
         return;
       }
@@ -564,6 +624,9 @@
     plate.food = null;
     this.round.plates[idx] = plate;
     this.round.selected = idx;
+    const spot = this.layout().plates[idx];
+    this.pop(spot.x, spot.y);
+    haptic(8);
   };
 
   Game.prototype.sideFoods = function () {
@@ -616,6 +679,11 @@
       progress: 0,
       readyFor: 0,
     };
+    const L = this.layout();
+    const list = slots === this.round.side ? L.side : L.cook;
+    const spot = list[slots.indexOf(slot)];
+    if (spot) this.pop(spot.x, spot.y);
+    haptic(8);
   };
 
   Game.prototype.tapStation = function (x, y, layoutSlots, slots, radius) {
@@ -771,7 +839,20 @@
       AC.audio.fail();
       return;
     }
-    if (this.placeCooked(item)) slot.item = null;
+    const L = this.layout();
+    const list = slots === this.round.side ? L.side : L.cook;
+    const from = list[idx] || { x: 52, y: 378 };
+    if (this.placeCooked(item)) {
+      slot.item = null;
+      const plate = this.layout().plates[this.round.selected];
+      const sprite = item.food.id === "burger" ? "assets/foods/patty_cooked.webp"
+        : item.food.id === "hotdog" ? "assets/foods/frank_cooked.webp"
+        : item.food.id === "fries" ? "assets/foods/basket_fries.webp"
+        : item.food.id === "rings" ? "assets/foods/basket_rings.webp"
+        : item.food.sprite;
+      if (plate) this.fly(sprite, from.x, from.y, plate.x, plate.y - 6, 34);
+      this.pop(plate ? plate.x : from.x, plate ? plate.y : from.y);
+    }
   };
 
   Game.prototype.platesFull = function () {
@@ -895,6 +976,12 @@
     if (plate.toppings.indexOf(toppingId) !== -1) return;
     plate.toppings = [toppingId];
     plate.food = this.displayFood(food, plate.toppings);
+    const spot = this.layout().plates[idx];
+    if (spot) {
+      this.pop(spot.x, spot.y);
+      this.fly(toppingId === "chili" ? "assets/foods/topping_chili.webp" : "assets/foods/topping_cheese.webp", spot.x, spot.y + 40, spot.x, spot.y - 4, 22);
+    }
+    haptic(8);
   };
 
   Game.prototype.tryAutoServe = function () {
@@ -944,8 +1031,14 @@
       return;
     }
     need.done = true;
+    const serveSprite = (source.plate && source.plate.food && source.plate.food.sprite) || (source.held && source.held.food && source.held.food.sprite);
+    const fromPlate = this.layout().plates[this.round.selected];
+    const drinkServe = source.held && source.held.food && source.held.food.kind === "drink";
     if (source.plate) this.round.plates[this.round.selected] = this.emptyPlate();
     if (source.held) this.round.held = null;
+    this.fly(serveSprite, drinkServe ? 300 : (fromPlate ? fromPlate.x : 195), drinkServe ? 400 : (fromPlate ? fromPlate.y : 292), 70 + index * 125, 168, 36);
+    this.sparkle(70 + index * 125, 168);
+    haptic(this.round.combo >= 1 ? [12, 30, 12] : 14);
     const pay = AC.dishPay(need.food, need.toppings.length, this.save.upgrades.payout, this.save.tour);
     this.round.combo = Math.min(8, (this.round.combo || 0) + 1);
     this.round.comboTimer = 4.2;
@@ -972,7 +1065,17 @@
     this.round.cash += pile.amount;
     this.round.coins[index] = null;
     AC.audio.cash();
-    if (this.round.combo >= 2) AC.audio.comboFanfare(this.round.combo);
+    if (this.round.combo >= 2) {
+      AC.audio.comboFanfare(this.round.combo);
+      haptic([12, 30, 12]);
+    } else haptic(14);
+    this.fly(AC.PROPS.coin, 70 + index * 125, 268, 292, 28, 22);
+    this.cashBump = 0.28;
+    if (this.ui.cashText && this.ui.cashText.parentElement) {
+      this.ui.cashText.parentElement.classList.remove("bump");
+      void this.ui.cashText.parentElement.offsetWidth;
+      this.ui.cashText.parentElement.classList.add("bump");
+    }
     this.popup(70 + index * 125, 250, "+$" + pile.amount, "#ffe08a", true);
     return true;
   };
@@ -1105,7 +1208,9 @@
       btn.innerHTML =
         "<img class='shop-sprite' alt='' src='" + up.sprite + "'><span class='shop-copy'><strong>" +
         up.name + " · " + level + "/" + up.max + "</strong><em>" + up.blurb +
-        "</em></span><span class='shop-cost'>" +
+        "</em><span class='pips'>" + Array.from({ length: up.max }, function (_, i) {
+          return "<i class='" + (i < level ? "on" : "") + "'></i>";
+        }).join("") + "</span></span><span class='shop-cost'>" +
         (maxed ? "MAX" : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
         "</span>";
       btn.disabled = maxed || self.save.cash < cost;
@@ -1160,6 +1265,7 @@
     this.save.upgrades[id] = level + 1;
     AC.save.persist(this.save);
     AC.audio.unlockSparkle();
+    haptic([12, 30, 12]);
     this.renderShop();
     return true;
   };
@@ -1286,12 +1392,32 @@
     L.plates.forEach(function (p) {
       const plate = r.plates[p.i];
       const canServe = plate && plate.ready && this.plateWantedBy(plate) >= 0;
-      ART.drawAssembledPlate(ctx, plate, p.x + shake, p.y, r.selected === p.i, this.region, canServe, this.t);
+      const scale = this.popScale(p.x, p.y);
+      ctx.save();
+      ctx.translate(p.x + shake, p.y);
+      ctx.scale(scale, scale);
+      ART.drawAssembledPlate(ctx, plate, 0, 0, r.selected === p.i, this.region, canServe, this.t);
+      ctx.restore();
     }, this);
     ART.drawTrash(ctx, L.trash.x, L.trash.y, true);
 
-    L.cook.forEach(function (s) { ART.drawGrillSlot(ctx, r.cook[s.i], s.x, s.y, this.t); }, this);
-    L.side.forEach(function (s) { ART.drawFryerVat(ctx, r.side[s.i], s.x, s.y, this.t); }, this);
+    L.cook.forEach(function (s) {
+      const scale = this.popScale(s.x, s.y);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.scale(scale, scale);
+      ART.drawGrillSlot(ctx, r.cook[s.i], 0, 0, this.t);
+      ctx.restore();
+    }, this);
+    L.side.forEach(function (s) {
+      const ready = r.side[s.i].item && (r.side[s.i].item.state === "ready" || r.side[s.i].item.state === "warning");
+      const scale = ready ? this.popScale(s.x, s.y) * (1 + Math.sin(this.t * 7) * 0.03) : this.popScale(s.x, s.y);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.scale(scale, scale);
+      ART.drawFryerVat(ctx, r.side[s.i], 0, 0, this.t);
+      ctx.restore();
+    }, this);
     L.drinks.forEach(function (d) {
       const cup = r.drinks[d.i];
       const food = this.unlockedFoods().find(function (f) { return f.kind === "drink"; });
@@ -1321,29 +1447,47 @@
     });
 
     L.buttons.forEach(function (b) {
-      ctx.fillStyle = b.kind === "top" ? (b.item.color || "#3a2a22") : "rgba(20,12,10,0.72)";
-      ART.roundRect(ctx, b.x, b.y, b.w, b.h, 10);
+      const pressed = this.pressed === b.item.id;
+      const scale = this.popScale(b.x + b.w / 2, b.y + b.h / 2);
+      const y = b.y + (pressed ? 2 : 0);
+      ctx.save();
+      ctx.translate(b.x + b.w / 2, y + b.h / 2);
+      ctx.scale(scale, scale);
+      ctx.translate(-(b.x + b.w / 2), -(y + b.h / 2));
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ART.roundRect(ctx, b.x, y + 3, b.w, b.h, 16);
       ctx.fill();
-      if (b.kind === "top") {
-        ctx.fillStyle = b.item.color === "#f4efe6" || b.item.color === "#fff6e8" ? "#2a1810" : "#fff";
-        ctx.font = "bold 11px Trebuchet MS, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(b.item.name, b.x + b.w / 2, b.y + 28);
-      } else {
-        const food = AC.foodById(this.region, b.item.dish);
-        ctx.save();
-        ctx.translate(b.x + 26, b.y + 26);
-        if (b.item.id === "patty" || b.kind === "cook" && b.item.dish === "burger") ART.drawPatty(ctx, "raw", this.t);
-        else if (b.item.id === "dog") ART.drawFrank(ctx, "raw", this.t);
-        else if (food) ART.drawFoodSprite(ctx, food, 0, 0, 34, "ready");
-        ctx.restore();
-        ctx.fillStyle = "#fff6e8";
-        ctx.font = "bold 9px Trebuchet MS, sans-serif";
-        ctx.textAlign = "left";
-        ctx.font = "bold 14px Trebuchet MS, sans-serif";
-        ctx.fillText(b.item.name, b.x + 48, b.y + 32);
-      }
+      ctx.fillStyle = b.kind === "top" ? (b.item.color || "#3a2a22") : "rgba(28, 18, 16, 0.88)";
+      ART.roundRect(ctx, b.x, y, b.w, b.h, 16);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ART.roundRect(ctx, b.x + 3, y + 3, b.w - 6, 14, 10);
+      ctx.fill();
+      const food = b.item.dish ? AC.foodById(this.region, b.item.dish) : null;
+      let sprite = food && food.sprite;
+      if (b.item.id === "burgerbun") sprite = "assets/foods/bun_burger.webp";
+      else if (b.item.id === "dogbun") sprite = "assets/foods/bun_hotdog.webp";
+      else if (b.item.id === "patty") sprite = "assets/foods/patty_raw.webp";
+      else if (b.item.id === "dog") sprite = "assets/foods/frank_raw.webp";
+      else if (b.item.id === "fries" || b.item.dish === "fries") sprite = "assets/foods/basket_fries.webp";
+      else if (b.item.id === "rings" || b.item.dish === "rings") sprite = "assets/foods/basket_rings.webp";
+      else if (b.item.id === "cheese") sprite = "assets/foods/topping_cheese.webp";
+      else if (b.item.id === "chili") sprite = "assets/foods/topping_chili.webp";
+      if (sprite) ART.drawSprite(ctx, sprite, b.x + 26, y + 26, 36, 36);
+      ctx.fillStyle = b.kind === "top" && (b.item.color === "#f4efe6" || b.item.color === "#fff6e8") ? "#2a1810" : "#fff6e8";
+      ctx.font = "bold 14px Trebuchet MS, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(b.item.name, b.x + 48, y + 32);
+      ctx.restore();
     }, this);
+
+    r.flights.forEach(function (f) {
+      const u = Math.min(1, f.t / f.dur);
+      const ease = 1 - Math.pow(1 - u, 3);
+      const x = f.x0 + (f.x1 - f.x0) * ease;
+      const y = f.y0 + (f.y1 - f.y0) * ease - Math.sin(u * Math.PI) * 64;
+      ART.drawSprite(ctx, f.sprite, x, y, f.size, f.size);
+    });
 
     if (r.flash > 0) {
       ctx.fillStyle = "rgba(180, 30, 30, " + Math.min(0.28, r.flash) + ")";

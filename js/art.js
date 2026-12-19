@@ -385,236 +385,96 @@
   }
 
   function drawGrillBed(ctx, x, y, w, h, active, t) {
+    if (!active) return;
     ctx.save();
-    const glow = ctx.createRadialGradient(x + w / 2, y + h * 0.62, 8, x + w / 2, y + h * 0.62, w * 0.48);
-    glow.addColorStop(0, active ? "rgba(255,120,40,0.85)" : "rgba(180,60,20,0.35)");
+    const glow = ctx.createRadialGradient(x + w / 2, y + h * 0.7, 6, x + w / 2, y + h * 0.7, w * 0.42);
+    glow.addColorStop(0, "rgba(255,120,40,0.28)");
     glow.addColorStop(1, "rgba(40,10,4,0)");
     ctx.fillStyle = glow;
     ctx.fillRect(x, y, w, h);
-
-    const iron = ctx.createLinearGradient(x, y, x, y + h);
-    iron.addColorStop(0, "#6a6e76");
-    iron.addColorStop(0.45, "#2c2f36");
-    iron.addColorStop(1, "#14161a");
-    fillRound(ctx, x, y, w, h, 14, iron);
-    ctx.strokeStyle = "#9aa0aa";
-    ctx.lineWidth = 3;
-    roundRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, 13);
-    ctx.stroke();
-
-    ctx.fillStyle = active ? "#ff6a2a" : "#8a3018";
     for (let i = 0; i < 5; i++) {
-      ctx.beginPath();
-      ctx.ellipse(x + 18 + i * ((w - 36) / 4), y + h - 12, 7, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.strokeStyle = "#1a1c20";
-    ctx.lineWidth = 3;
-    for (let i = 0; i < 6; i++) {
-      const gy = y + 16 + i * ((h - 28) / 5);
-      ctx.beginPath();
-      ctx.moveTo(x + 10, gy);
-      ctx.lineTo(x + w - 10, gy);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = "rgba(220,226,234,0.35)";
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < 6; i++) {
-      const gy = y + 15 + i * ((h - 28) / 5);
-      ctx.beginPath();
-      ctx.moveTo(x + 10, gy);
-      ctx.lineTo(x + w - 10, gy);
-      ctx.stroke();
-    }
-
-    if (active) {
-      ctx.fillStyle = "rgba(255,220,140,0.18)";
-      ctx.fillRect(x + 8, y + 10 + Math.sin(t * 8) * 2, w - 16, 8);
-      for (let i = 0; i < 6; i++) {
-        const sx = x + 16 + ((t * 46 + i * 17) % (w - 32));
-        const sy = y + h - 18 - ((t * 30 + i * 9) % 16);
-        ctx.fillStyle = i % 2 ? "#ffd166" : "#ff6b4a";
-        ctx.fillRect(sx, sy, 2.4, 2.4);
-      }
+      const sx = x + 18 + ((t * 46 + i * 17) % (w - 32));
+      const sy = y + h - 10 - ((t * 30 + i * 9) % 16);
+      ctx.fillStyle = i % 2 ? "#ffd166" : "#ff6b4a";
+      ctx.fillRect(sx, sy, 2.2, 2.2);
     }
     ctx.restore();
   }
 
-  function drawPatty(ctx, stage, t) {
-    const colors = {
-      raw: ["#e9897a", "#c45b52"],
-      mid: ["#c47848", "#8a4a2c"],
-      ready: ["#8a4e2c", "#5a3018"],
-      burnt: ["#2a2420", "#12100e"],
-    };
-    const pair = colors[stage] || colors.raw;
-    ctx.save();
-    ctx.fillStyle = "rgba(0,0,0,0.28)";
-    ctx.beginPath();
-    ctx.ellipse(0, 8, 16, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const g = ctx.createRadialGradient(-4, -4, 2, 0, 0, 16);
-    g.addColorStop(0, pair[0]);
-    g.addColorStop(1, pair[1]);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 16, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (stage === "mid" || stage === "ready") {
-      ctx.strokeStyle = "rgba(40,18,8,0.7)";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-10, -2);
-      ctx.lineTo(10, 1);
-      ctx.moveTo(-9, 3);
-      ctx.lineTo(9, 5);
-      ctx.stroke();
-    }
-    if (stage !== "burnt") {
-      ctx.fillStyle = "rgba(255,255,255,0.35)";
-      ctx.beginPath();
-      ctx.ellipse(-5, -4, 4, 2, -0.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (stage === "mid" || stage === "ready") {
-      ctx.strokeStyle = "rgba(255,255,255,0.45)";
-      ctx.beginPath();
-      ctx.moveTo(-4, -12);
-      ctx.quadraticCurveTo(-1, -16 - Math.sin(t * 6) * 2, 2, -12);
-      ctx.stroke();
-    }
-    if (stage === "burnt") {
-      ctx.fillStyle = "rgba(80,80,80,0.45)";
-      ctx.beginPath();
-      ctx.ellipse(4, -12, 6, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+  function cookBlend(item) {
+    if (!item || item.state === "burnt") return 1;
+    if (item.state === "ready" || item.state === "warning") return 1;
+    return Math.max(0, Math.min(1, item.progress || 0));
   }
 
-  function drawFrank(ctx, stage, t) {
-    const colors = {
-      raw: "#f0b0a4",
-      mid: "#d47862",
-      ready: "#b5523c",
-      burnt: "#2a221c",
-    };
-    ctx.save();
-    ctx.rotate(-0.35);
-    ctx.fillStyle = colors[stage] || colors.raw;
-    roundRect(ctx, -18, -6, 36, 12, 6);
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.28)";
-    roundRect(ctx, -12, -4, 16, 3, 2);
-    ctx.fill();
-    if (stage === "mid" || stage === "ready") {
-      ctx.strokeStyle = "rgba(50,20,10,0.65)";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(-10, -1);
-      ctx.lineTo(10, 1);
-      ctx.moveTo(-8, 3);
-      ctx.lineTo(8, 4);
-      ctx.stroke();
+  function drawPatty(ctx, stage, t, item) {
+    const size = 34;
+    if ((item && item.state === "burnt") || stage === "burnt") {
+      drawSprite(ctx, "assets/foods/patty_burnt.webp", 0, 0, size, size);
+      return;
     }
-    if (stage === "mid") {
-      ctx.strokeStyle = "rgba(255,255,255,0.4)";
-      ctx.beginPath();
-      ctx.moveTo(0, -10);
-      ctx.quadraticCurveTo(3, -14 - Math.sin(t * 5), 1, -10);
-      ctx.stroke();
-    }
-    ctx.restore();
+    const blend = item ? cookBlend(item) : stage === "ready" ? 1 : stage === "mid" ? 0.55 : 0;
+    if (blend < 1) drawSprite(ctx, "assets/foods/patty_raw.webp", 0, 0, size, size, { alpha: 1 - blend });
+    if (blend > 0) drawSprite(ctx, "assets/foods/patty_cooked.webp", 0, 0, size, size, { alpha: blend });
   }
 
-  function drawLooseFries(ctx, burnt) {
-    ctx.save();
-    ctx.strokeStyle = burnt ? "#3a2a18" : "#f0c14a";
-    ctx.lineWidth = 4;
-    ctx.lineCap = "round";
-    [[-8, 4, -6, -8], [-2, 6, 0, -10], [5, 5, 8, -7], [10, 3, 12, -4]].forEach(function (p) {
-      ctx.beginPath();
-      ctx.moveTo(p[0], p[1]);
-      ctx.lineTo(p[2], p[3]);
-      ctx.stroke();
-    });
-    ctx.restore();
+  function drawFrank(ctx, stage, t, item) {
+    const size = 36;
+    if ((item && item.state === "burnt") || stage === "burnt") {
+      drawSprite(ctx, "assets/foods/frank_burnt.webp", 0, 0, size, size * 0.72);
+      return;
+    }
+    const blend = item ? cookBlend(item) : stage === "ready" ? 1 : stage === "mid" ? 0.55 : 0;
+    if (blend < 1) drawSprite(ctx, "assets/foods/frank_raw.webp", 0, 0, size, size * 0.72, { alpha: 1 - blend });
+    if (blend > 0) drawSprite(ctx, "assets/foods/frank_cooked.webp", 0, 0, size, size * 0.72, { alpha: blend });
   }
 
-  function drawLooseRings(ctx, burnt) {
-    ctx.save();
-    ctx.strokeStyle = burnt ? "#3a2818" : "#e0a040";
-    ctx.lineWidth = 3;
-    [[-6, 0], [5, -2], [0, 5]].forEach(function (p) {
-      ctx.beginPath();
-      ctx.arc(p[0], p[1], 5, 0, Math.PI * 2);
-      ctx.stroke();
-    });
-    ctx.restore();
+  function cookFilter(item) {
+    const stage = cookStage(item);
+    if (stage === "burnt") return "grayscale(0.75) brightness(0.42)";
+    if (stage === "raw") return "saturate(0.62) brightness(1.12)";
+    if (stage === "mid") return "saturate(0.88) brightness(0.96)";
+    return "none";
   }
 
   function drawCookPiece(ctx, item, t) {
     if (!item) return;
     const stage = cookStage(item);
     const id = item.food && item.food.id;
-    if (id === "burger") drawPatty(ctx, stage, t);
-    else if (id === "hotdog") drawFrank(ctx, stage, t);
-    else if (id === "fries") drawLooseFries(ctx, stage === "burnt");
-    else if (id === "rings") drawLooseRings(ctx, stage === "burnt");
-    else if (id === "taco" || id === "quesadilla") {
-      ctx.fillStyle = stage === "raw" ? "#f0d7a0" : stage === "burnt" ? "#2a2218" : "#d4a24a";
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 16, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (id === "yakitori" || id === "skewer") {
-      ctx.strokeStyle = "#c8a060";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-16, 8);
-      ctx.lineTo(16, -8);
-      ctx.stroke();
-      drawPatty(ctx, stage, t);
-    } else if (id === "pizza") {
-      ctx.fillStyle = stage === "raw" ? "#f3e0b0" : stage === "burnt" ? "#2a2018" : "#e0b060";
-      ctx.beginPath();
-      ctx.moveTo(0, -14);
-      ctx.lineTo(14, 12);
-      ctx.lineTo(-14, 12);
-      ctx.closePath();
-      ctx.fill();
-    } else if (id === "ribs" || id === "slider") {
-      drawPatty(ctx, stage, t);
-    } else if (item.food && item.food.kind === "drink") {
-      drawSprite(ctx, item.food.sprite, 0, 0, 28, 28);
-    } else {
-      const food = item.food;
-      if (food) {
-        ctx.save();
-        if (stage === "raw") ctx.filter = "saturate(0.55) brightness(1.15) hue-rotate(-12deg)";
-        else if (stage === "mid") ctx.filter = "saturate(0.9) brightness(0.95)";
-        else if (stage === "burnt") ctx.filter = "grayscale(0.8) brightness(0.4)";
-        drawSprite(ctx, food.sprite, 0, 0, 30, 30);
-        ctx.restore();
-      }
+    if (id === "burger") drawPatty(ctx, stage, t, item);
+    else if (id === "hotdog") drawFrank(ctx, stage, t, item);
+    else if (id === "fries") drawSprite(ctx, "assets/foods/basket_fries.webp", 0, 0, 40, 40, { filter: stage === "burnt" ? "grayscale(0.7) brightness(0.45)" : "none" });
+    else if (id === "rings") drawSprite(ctx, "assets/foods/basket_rings.webp", 0, 0, 40, 40, { filter: stage === "burnt" ? "grayscale(0.7) brightness(0.45)" : "none" });
+    else if (item.food) {
+      drawSprite(ctx, item.food.sprite, 0, 0, 32, 32, { filter: cookFilter(item) });
     }
   }
 
   function drawGrillSlot(ctx, slot, x, y, t) {
     ctx.save();
     ctx.translate(x, y);
+    const busy = slot.item && slot.item.state !== "burnt";
+    if (busy) {
+      ctx.shadowColor = "rgba(255, 120, 40, 0.8)";
+      ctx.shadowBlur = 12;
+    }
+    drawSprite(ctx, "assets/foods/station_grill.webp", 0, 6, 70, 52);
+    ctx.shadowBlur = 0;
     if (slot.item) {
       const stage = cookStage(slot.item);
       if (stage === "ready") {
         ctx.shadowColor = "rgba(255, 214, 90, 0.9)";
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 10;
       }
+      ctx.save();
+      ctx.translate(0, -2);
       drawCookPiece(ctx, slot.item, t);
+      ctx.restore();
       ctx.shadowBlur = 0;
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = stage === "burnt" ? "#444" : stage === "ready" ? "#7CFFB2" : slot.item.state === "warning" ? "#ff9f1c" : "#ffe08a";
       ctx.beginPath();
-      ctx.arc(0, 0, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
+      ctx.arc(0, 0, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
       ctx.stroke();
     }
     ctx.restore();
@@ -623,83 +483,45 @@
   function drawFryerVat(ctx, slot, x, y, t) {
     ctx.save();
     ctx.translate(x, y);
-    const steel = ctx.createLinearGradient(-28, -22, 28, 24);
-    steel.addColorStop(0, "#f2f5f8");
-    steel.addColorStop(0.5, "#9aa3ae");
-    steel.addColorStop(1, "#5c6570");
-    fillRound(ctx, -30, -24, 60, 52, 10, steel);
-    ctx.fillStyle = "#e0b040";
-    roundRect(ctx, -24, -8, 48, 30, 8);
-    ctx.fill();
-    ctx.fillStyle = "rgba(255, 230, 140, 0.45)";
-    ctx.beginPath();
-    ctx.ellipse(-8, 0, 10, 4, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawSprite(ctx, "assets/foods/station_fryer.webp", 0, 4, 68, 54);
 
     const cooking = slot.item && slot.item.state === "cooking";
     const ready = slot.item && (slot.item.state === "ready" || slot.item.state === "warning");
     const burnt = slot.item && slot.item.state === "burnt";
-    const lift = ready ? -10 : burnt ? -4 : cooking ? 4 : 8;
+    const lift = ready ? -12 : burnt ? -4 : cooking ? 3 : 0;
     if (cooking) {
-      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
       for (let i = 0; i < 5; i++) {
-        const bx = -14 + ((i * 9 + t * 20) % 30);
-        const by = 8 - ((t * 18 + i * 7) % 16);
+        const bx = -12 + ((i * 8 + t * 20) % 26);
+        const by = 6 - ((t * 18 + i * 7) % 14);
         ctx.beginPath();
         ctx.arc(bx, by, 2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    ctx.save();
-    ctx.translate(0, lift);
-    ctx.strokeStyle = "#d8dee6";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-16, -10, 32, 22);
-    ctx.beginPath();
-    ctx.moveTo(16, -10);
-    ctx.lineTo(26, -22);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,0.35)";
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-14, -6 + i * 6);
-      ctx.lineTo(14, -6 + i * 6);
-      ctx.stroke();
-    }
     if (slot.item) {
       ctx.save();
-      ctx.scale(1.15, 1.15);
+      ctx.translate(0, lift);
+      if (ready) {
+        ctx.shadowColor = "rgba(255, 214, 90, 0.95)";
+        ctx.shadowBlur = 12;
+      }
       drawCookPiece(ctx, slot.item, t);
       ctx.restore();
-    }
-    ctx.restore();
-
-    if (slot.item) {
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = burnt ? "#444" : ready ? "#7CFFB2" : "#ffe08a";
       ctx.beginPath();
-      ctx.arc(0, 0, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
+      ctx.arc(0, 0, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
       ctx.stroke();
-    }
-    if (burnt) {
-      ctx.fillStyle = "rgba(60,60,60,0.5)";
-      ctx.beginPath();
-      ctx.ellipse(6, -20, 8, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
     }
     ctx.restore();
   }
 
-  function drawBunHalf(ctx, y, top) {
-    ctx.fillStyle = top ? "#e0a24a" : "#d4923e";
-    ctx.beginPath();
-    ctx.ellipse(0, y, 20, top ? 10 : 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.28)";
-    ctx.beginPath();
-    ctx.ellipse(-4, y - 2, 5, 2, 0, 0, Math.PI * 2);
-    ctx.fill();
+  function bunSprite(base) {
+    if (base === "dogbun") return "assets/foods/bun_hotdog.webp";
+    if (base === "burgerbun" || base === "sliderbun" || base === "subbun") return "assets/foods/bun_burger.webp";
+    return null;
   }
 
   function drawAssembledPlate(ctx, plate, x, y, selected, region, canServe, t) {
@@ -715,21 +537,16 @@
       ctx.fillStyle = "#d9ffe8";
       ctx.font = "bold 8px Trebuchet MS, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("TAP TO SERVE", 0, -28);
+      ctx.fillText("TAP TO SERVE", 0, -30);
     }
     if (selected) {
       ctx.strokeStyle = "#ffe08a";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(0, 16, 30, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 10, 30, 14, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.fillStyle = "#f7f1e6";
-    ctx.beginPath();
-    ctx.ellipse(0, 16, 28, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#e2d3b8";
-    ctx.stroke();
+    drawSprite(ctx, "assets/foods/plate_empty.webp", 0, 8, 58, 40);
     if (!plate || (!plate.base && !plate.dishId && !plate.sideId)) {
       ctx.restore();
       return;
@@ -737,40 +554,28 @@
 
     const tops = plate.toppings || [];
     if (plate.dishId === "burger" && tops.indexOf("cheese") !== -1) {
-      drawSprite(ctx, "assets/foods/cheeseburger.webp", 0, -4, 42, 42);
+      drawSprite(ctx, "assets/foods/cheeseburger.webp", 0, -6, 44, 44);
     } else if (plate.dishId === "hotdog" && tops.indexOf("chili") !== -1) {
-      drawSprite(ctx, "assets/foods/chilidog.webp", 0, -4, 42, 42);
+      drawSprite(ctx, "assets/foods/chilidog.webp", 0, -6, 44, 44);
     } else if (plate.dishId === "burger") {
-      drawBunHalf(ctx, 8, false);
-      if (plate.ready) {
-        ctx.save();
-        ctx.translate(0, -1);
-        ctx.scale(1.15, 1.15);
-        drawPatty(ctx, "ready", 0);
-        ctx.restore();
-      }
+      drawSprite(ctx, "assets/foods/burger.webp", 0, -6, 44, 44);
     } else if (plate.dishId === "hotdog") {
-      drawBunHalf(ctx, 8, false);
-      if (plate.ready) drawFrank(ctx, "ready", 0);
+      drawSprite(ctx, "assets/foods/hotdog.webp", 0, -6, 44, 44);
     } else if (plate.base && !plate.ready) {
-      if (plate.base === "burgerbun" || plate.base === "dogbun" || plate.base === "sliderbun" || plate.base === "subbun") {
-        drawBunHalf(ctx, 4, false);
-      } else if (plate.food) {
-        drawSprite(ctx, plate.food.sprite, 0, -2, 28, 28, { alpha: 0.9 });
-      } else {
-        ctx.fillStyle = "#f0d7a0";
-        ctx.beginPath();
-        ctx.ellipse(0, 2, 14, 8, 0, 0, Math.PI * 2);
-        ctx.fill();
+      const bun = bunSprite(plate.base);
+      if (bun) drawSprite(ctx, bun, 0, -2, 40, 32);
+      else {
+        const baseFood = region && region.bases && region.bases.find(function (b) { return b.id === plate.base; });
+        const food = baseFood && AC.foodById(region, baseFood.dish);
+        if (food) drawSprite(ctx, food.sprite, 0, -2, 30, 30, { alpha: 0.92 });
       }
     } else if (plate.food) {
-      drawFoodSprite(ctx, plate.food, 0, -2, 40, plate.burnt ? "burnt" : "ready");
+      drawFoodSprite(ctx, plate.food, 0, -4, 42, plate.burnt ? "burnt" : "ready");
     }
 
     tops.forEach(function (id, i) {
-      const top = AC.toppingById(region, id);
-      if (!top) return;
-      drawToppingBadge(ctx, top, -16 + i * 14, 10, 6);
+      if (id === "cheese") drawSprite(ctx, "assets/foods/topping_cheese.webp", 16, 8, 16, 16);
+      else if (id === "chili") drawSprite(ctx, "assets/foods/topping_chili.webp", 16, 8, 16, 16);
     });
     ctx.restore();
   }
