@@ -230,27 +230,39 @@
     roundRect(ctx, 10, 286, 300, 48, 12);
     ctx.stroke();
 
-    fillRound(ctx, 8, 326, 228, 118, 16, "#5d6772");
+    const stacked = layout && layout.cook && layout.cook.length > 2;
+    const grillH = stacked ? 178 : 118;
+    fillRound(ctx, 8, 326, 228, grillH, 16, "#5d6772");
     ctx.fillStyle = "#241c18";
-    roundRect(ctx, 14, 332, 216, 104, 12);
+    roundRect(ctx, 14, 332, 216, grillH - 14, 12);
     ctx.fill();
-    drawSprite(ctx, "assets/foods/grill_wide.webp", 122, 390, 214, 108);
+    drawSprite(ctx, "assets/foods/station_grill.webp", 122, 326 + grillH / 2 + 4, 220, grillH - 8);
 
-    fillRound(ctx, 8, 448, 228, 168, 16, "#9aa4b0");
+    const sides = layout && layout.side ? layout.side : [{ size: 120, x: 122, y: 530 }];
+    const basketW = (sides[0].size || 120) * 1.22;
+    const basketH = (sides[0].size || 120) * 1.28;
+    const oilW = Math.min(224, sides.length * basketW + (sides.length + 1) * 6);
+    const oilH = basketH * 1.02;
+    const oilX = 122 - oilW / 2;
+    const oilY = (sides[0].y || 530) - oilH * 0.42;
+    const fryerY = oilY - 16;
+    const fryerW = Math.max(150, oilW + 28);
+    const fryerX = 122 - fryerW / 2;
+    fillRound(ctx, fryerX, fryerY, fryerW, oilH + 36, 16, "#9aa4b0");
     ctx.fillStyle = "#d5dde4";
-    roundRect(ctx, 14, 454, 216, 154, 12);
+    roundRect(ctx, fryerX + 6, fryerY + 6, fryerW - 12, oilH + 24, 12);
     ctx.fill();
     ctx.fillStyle = "#6d7884";
-    roundRect(ctx, 20, 460, 204, 142, 10);
+    roundRect(ctx, fryerX + 12, fryerY + 12, fryerW - 24, oilH + 14, 10);
     ctx.fill();
-    const oil = ctx.createLinearGradient(0, 468, 0, 592);
+    const oil = ctx.createLinearGradient(0, oilY, 0, oilY + oilH);
     oil.addColorStop(0, "#f6c453");
     oil.addColorStop(1, "#c47a16");
     ctx.fillStyle = oil;
-    roundRect(ctx, 24, 468, 196, 124, 8);
+    roundRect(ctx, oilX, oilY, oilW, oilH, 8);
     ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.28)";
-    ctx.fillRect(32, 474, 64, 4);
+    ctx.fillRect(oilX + 8, oilY + 6, Math.min(54, oilW - 16), 4);
 
     fillRound(ctx, 240, 326, 144, 290, 18, "#c5ced8");
     ctx.fillStyle = "#8e99a6";
@@ -637,20 +649,28 @@
     ctx.restore();
   }
 
-  function drawFryerFront(ctx, frying, t) {
+  function drawFryerFront(ctx, frying, t, layout) {
+    const sides = layout && layout.side ? layout.side : [{ size: 120, y: 530 }];
+    const basketW = (sides[0].size || 120) * 1.22;
+    const basketH = (sides[0].size || 120) * 1.28;
+    const oilW = Math.min(224, sides.length * basketW + (sides.length + 1) * 6);
+    const oilH = basketH * 1.02;
+    const oilX = 122 - oilW / 2;
+    const oilY = (sides[0].y || 530) - oilH * 0.42;
+    const lipY = oilY + oilH - 22;
     ctx.save();
-    roundRect(ctx, 24, 560, 196, 32, 8);
+    roundRect(ctx, oilX, lipY, oilW, 22, 7);
     ctx.clip();
-    const oil = ctx.createLinearGradient(0, 560, 0, 592);
+    const oil = ctx.createLinearGradient(0, lipY, 0, oilY + oilH);
     oil.addColorStop(0, "rgba(246, 196, 83, 0.34)");
     oil.addColorStop(1, "rgba(176, 104, 16, 0.9)");
     ctx.fillStyle = oil;
-    ctx.fillRect(24, 560, 196, 32);
+    ctx.fillRect(oilX, lipY, oilW, 22);
     ctx.fillStyle = frying ? "rgba(255, 248, 220, 0.9)" : "rgba(255, 236, 180, 0.45)";
-    const bubbles = frying ? 12 : 6;
+    const bubbles = frying ? 10 : 5;
     for (let i = 0; i < bubbles; i++) {
-      const bx = 34 + ((i * 16 + (t || 0) * 16) % 176);
-      const by = 566 + (((t || 0) * 12 + i * 5) % 20);
+      const bx = oilX + 8 + ((i * 16 + (t || 0) * 16) % Math.max(20, oilW - 16));
+      const by = lipY + 4 + (((t || 0) * 12 + i * 5) % 14);
       ctx.beginPath();
       ctx.arc(bx, by, frying ? 2.2 : 1.5, 0, Math.PI * 2);
       ctx.fill();
@@ -659,13 +679,7 @@
 
     ctx.strokeStyle = "#e7eef4";
     ctx.lineWidth = 3;
-    roundRect(ctx, 20, 460, 204, 142, 10);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,0.55)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(28, 464);
-    ctx.lineTo(216, 464);
+    roundRect(ctx, oilX - 6, oilY - 8, oilW + 12, oilH + 16, 10);
     ctx.stroke();
   }
 
