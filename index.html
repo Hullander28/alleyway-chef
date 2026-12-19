@@ -24,8 +24,15 @@
               <div id="timerFill"></div>
               <div id="timerText">70s</div>
             </div>
-            <div class="hud-chip" id="starsText">☆☆☆</div>
-            <div class="hud-chip" id="cashText">$0</div>
+            <div class="hud-chip">
+              <img class="hud-ico" src="assets/foods/prop_star.webp" alt="" />
+              <span id="starsText">0</span>
+            </div>
+            <div class="hud-chip">
+              <img class="hud-ico" src="assets/foods/prop_coin.webp" alt="" />
+              <span id="cashText">$0</span>
+            </div>
+            <img id="chiliHud" class="hud-chili" src="assets/foods/prop_chili.webp" alt="" />
             <button id="muteBtn" class="icon-btn" type="button" aria-label="Mute">🔊</button>
           </div>
           <div class="hud-sub">
@@ -36,6 +43,7 @@
         </div>
 
         <div id="titleScreen" class="overlay">
+          <div class="title-banner">
           <h1 class="brand">Alleyway Chef</h1>
           <p class="tag">Midnight street food. Happy regulars. One more round.</p>
           <div class="meta-row">
@@ -45,6 +53,7 @@
           <div class="title-actions">
             <button id="playBtn" class="primary" type="button">Start Shift</button>
             <button id="settingsBtn" class="secondary" type="button">Settings</button>
+          </div>
           </div>
         </div>
 
@@ -57,7 +66,7 @@
 
         <div id="resultsScreen" class="overlay hidden">
           <h2>Shift Complete</h2>
-          <div id="resultsStars">☆☆☆</div>
+          <div id="resultsStars" class="results-stars"></div>
           <p id="resultsCash">+$0</p>
           <p id="resultsGoal">Goal $0</p>
           <p id="resultsCombo">Best combo x1</p>
@@ -92,6 +101,7 @@
     <script src="js/data.js"></script>
     <script src="js/save.js"></script>
     <script src="js/audio.js"></script>
+    <script src="js/assets.js"></script>
     <script src="js/art.js"></script>
     <script src="js/game.js"></script>
     <script src="js/main.js"></script>

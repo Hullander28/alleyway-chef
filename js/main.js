@@ -32,6 +32,7 @@
     goalText: $("goalText"),
     comboText: $("comboText"),
     starsText: $("starsText"),
+    chiliHud: $("chiliHud"),
     regionLabel: $("regionLabel"),
     titleRegion: $("titleRegion"),
     titleCash: $("titleCash"),

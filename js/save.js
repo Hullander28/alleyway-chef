@@ -15,7 +15,8 @@
     save.upgrades = Object.assign(base.upgrades, raw.upgrades || {});
     save.unlockedFoods = Object.assign(base.unlockedFoods, raw.unlockedFoods || {});
     AC.REGIONS.forEach((region) => {
-      const have = new Set(save.unlockedFoods[region.id] || []);
+      const valid = new Set(region.foods.map((f) => f.id));
+      const have = new Set((save.unlockedFoods[region.id] || []).filter((id) => valid.has(id)));
       AC.startingFoods(region).forEach((id) => have.add(id));
       save.unlockedFoods[region.id] = Array.from(have);
     });

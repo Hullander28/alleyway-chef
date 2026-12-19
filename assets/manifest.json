@@ -1,0 +1,428 @@
+{
+  "name": "Alleyway Chef game asset pack",
+  "style": "Locked #4 + #10 chunky Pixar-meets-Overcooked 3D style",
+  "categories": {
+    "backgrounds": [
+      {
+        "file": "backgrounds/bg_american.webp",
+        "width": 540,
+        "height": 960,
+        "format": "WEBP",
+        "alpha": false,
+        "bytes": 54508
+      },
+      {
+        "file": "backgrounds/bg_bbq.webp",
+        "width": 540,
+        "height": 960,
+        "format": "WEBP",
+        "alpha": false,
+        "bytes": 91144
+      },
+      {
+        "file": "backgrounds/bg_italian.webp",
+        "width": 540,
+        "height": 960,
+        "format": "WEBP",
+        "alpha": false,
+        "bytes": 112602
+      },
+      {
+        "file": "backgrounds/bg_mexican.webp",
+        "width": 540,
+        "height": 960,
+        "format": "WEBP",
+        "alpha": false,
+        "bytes": 76270
+      },
+      {
+        "file": "backgrounds/bg_smoothie.webp",
+        "width": 540,
+        "height": 960,
+        "format": "WEBP",
+        "alpha": false,
+        "bytes": 71194
+      },
+      {
+        "file": "backgrounds/bg_title.webp",
+        "width": 540,
+        "height": 960,
+        "format": "WEBP",
+        "alpha": false,
+        "bytes": 90144
+      },
+      {
+        "file": "backgrounds/bg_tokyo.webp",
+        "width": 540,
+        "height": 960,
+        "format": "WEBP",
+        "alpha": false,
+        "bytes": 68430
+      },
+      {
+        "file": "backgrounds/bg_vegetarian.webp",
+        "width": 540,
+        "height": 960,
+        "format": "WEBP",
+        "alpha": false,
+        "bytes": 90904
+      }
+    ],
+    "characters": [
+      {
+        "file": "characters/cat_mascot.webp",
+        "width": 360,
+        "height": 420,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 41250
+      },
+      {
+        "file": "characters/chef.webp",
+        "width": 360,
+        "height": 410,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 33256
+      },
+      {
+        "file": "characters/cust_bear.webp",
+        "width": 360,
+        "height": 352,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 29716
+      },
+      {
+        "file": "characters/cust_biker.webp",
+        "width": 360,
+        "height": 370,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 30376
+      },
+      {
+        "file": "characters/cust_cat.webp",
+        "width": 360,
+        "height": 452,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 43874
+      },
+      {
+        "file": "characters/cust_office.webp",
+        "width": 360,
+        "height": 453,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 32056
+      },
+      {
+        "file": "characters/cust_panda.webp",
+        "width": 360,
+        "height": 362,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 32156
+      },
+      {
+        "file": "characters/cust_paramedic.webp",
+        "width": 360,
+        "height": 410,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 31154
+      }
+    ],
+    "foods": [
+      {
+        "file": "foods/acai_bowl.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 20464
+      },
+      {
+        "file": "foods/bbq_ribs.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 20534
+      },
+      {
+        "file": "foods/burger.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 21444
+      },
+      {
+        "file": "foods/cannoli.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 15056
+      },
+      {
+        "file": "foods/cauliflower_bites.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 21090
+      },
+      {
+        "file": "foods/cheeseburger.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 22168
+      },
+      {
+        "file": "foods/chilidog.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 21292
+      },
+      {
+        "file": "foods/churros.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 22818
+      },
+      {
+        "file": "foods/cornbread.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 20444
+      },
+      {
+        "file": "foods/elote.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 19968
+      },
+      {
+        "file": "foods/falafel_wrap.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 19252
+      },
+      {
+        "file": "foods/fries.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 16298
+      },
+      {
+        "file": "foods/garlic_knots.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 19656
+      },
+      {
+        "file": "foods/gyoza.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 17228
+      },
+      {
+        "file": "foods/hotdog.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 14302
+      },
+      {
+        "file": "foods/loaded_fries.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 21608
+      },
+      {
+        "file": "foods/loaded_pita.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 21742
+      },
+      {
+        "file": "foods/mac_cheese.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 17586
+      },
+      {
+        "file": "foods/meatball_sub.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 20684
+      },
+      {
+        "file": "foods/milkshake.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 13086
+      },
+      {
+        "file": "foods/onion_rings.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 22100
+      },
+      {
+        "file": "foods/pizza_slice.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 20266
+      },
+      {
+        "file": "foods/pork_slider.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 24152
+      },
+      {
+        "file": "foods/prop_chili.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 20604
+      },
+      {
+        "file": "foods/prop_coin.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 18360
+      },
+      {
+        "file": "foods/prop_star.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 13428
+      },
+      {
+        "file": "foods/quesadilla.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 17562
+      },
+      {
+        "file": "foods/ramen.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 18654
+      },
+      {
+        "file": "foods/smoothie_berry.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 12658
+      },
+      {
+        "file": "foods/smoothie_green.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 12714
+      },
+      {
+        "file": "foods/smoothie_mango.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 11420
+      },
+      {
+        "file": "foods/smoothie_pb.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 12042
+      },
+      {
+        "file": "foods/taco.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 20876
+      },
+      {
+        "file": "foods/taiyaki.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 15980
+      },
+      {
+        "file": "foods/veggie_skewer.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 16082
+      },
+      {
+        "file": "foods/yakitori.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 20304
+      }
+    ]
+  }
+}

@@ -122,16 +122,77 @@ body {
 
 .hud-chip {
   min-width: 64px;
-  height: 32px;
-  padding: 0 10px;
+  height: 34px;
+  padding: 0 8px 0 4px;
   border-radius: 999px;
-  background: rgba(10, 8, 14, 0.62);
-  border: 2px solid rgba(255, 220, 150, 0.28);
+  background: linear-gradient(180deg, rgba(48, 28, 18, 0.82), rgba(16, 10, 12, 0.78));
+  border: 2px solid rgba(255, 220, 150, 0.38);
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   font-weight: 800;
   font-size: 14px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+}
+
+.hud-ico,
+.hud-chili,
+.coin-ico,
+.shop-sprite,
+.results-stars img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.hud-chili {
+  width: 30px;
+  height: 30px;
+  opacity: 0.45;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+
+.hud-chili.hot {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.shop-sprite {
+  width: 42px;
+  height: 42px;
+}
+
+.coin-ico {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+  margin-right: 3px;
+}
+
+.results-stars {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.results-stars img {
+  width: 48px;
+  height: 48px;
+}
+
+.star-off {
+  opacity: 0.28;
+  filter: grayscale(1);
+}
+
+.title-banner {
+  background: linear-gradient(180deg, rgba(42, 18, 12, 0.2), rgba(18, 8, 8, 0.78));
+  border: 3px solid rgba(255, 214, 120, 0.45);
+  border-radius: 24px;
+  padding: 14px 12px 12px;
+  box-shadow: 0 10px 0 rgba(90, 30, 16, 0.55), 0 18px 30px rgba(0, 0, 0, 0.35);
 }
 
 #muteBtn,
@@ -237,7 +298,7 @@ body {
 #shopScreen,
 #resultsScreen,
 #settingsModal {
-  background: rgba(16, 10, 18, 0.92);
+  background: rgba(16, 10, 18, 0.97);
   overflow: auto;
 }
 
@@ -297,6 +358,9 @@ body {
 .shop-cost {
   font-weight: 800;
   color: var(--gold);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
 }
 
 .shop-actions {

@@ -59,16 +59,34 @@
     { id: "bear", name: "Hoodie Bear", kind: "animal" },
     { id: "panda", name: "Scarf Panda", kind: "animal" },
     { id: "calico", name: "Beanie Calico", kind: "animal" },
-    { id: "tabby", name: "Alley Tabby", kind: "animal" },
   ];
 
-  function food(id, name, station, icon, pay, cook, extra) {
+  const CUSTOMER_SPRITES = {
+    office: "assets/characters/cust_office.webp",
+    biker: "assets/characters/cust_biker.webp",
+    medic: "assets/characters/cust_paramedic.webp",
+    bear: "assets/characters/cust_bear.webp",
+    panda: "assets/characters/cust_panda.webp",
+    calico: "assets/characters/cust_cat.webp",
+  };
+
+  const PROPS = {
+    coin: "assets/foods/prop_coin.webp",
+    star: "assets/foods/prop_star.webp",
+    chili: "assets/foods/prop_chili.webp",
+    chef: "assets/characters/chef.webp",
+    cat: "assets/characters/cat_mascot.webp",
+    title: "assets/backgrounds/bg_title.webp",
+  };
+
+  function food(id, name, station, sprite, pay, cook, extra) {
     return Object.assign(
       {
         id,
         name,
         station,
-        icon,
+        sprite: "assets/foods/" + sprite,
+        icon: sprite,
         pay,
         cook,
         burn: 3.4,
@@ -86,6 +104,7 @@
       id: "american",
       name: "American Alley",
       short: "American",
+      bg: "assets/backgrounds/bg_american.webp",
       tagline: "Burgers, dogs, and a midnight grill.",
       stations: [
         { id: "grill", name: "Grill", verb: "Grill" },
@@ -107,29 +126,25 @@
         glow: "rgba(255, 170, 70, 0.35)",
       },
       foods: [
-        food("burger", "Hamburger", "grill", "🍔", 14, 4.4),
-        food("hotdog", "Hot Dog", "grill", "🌭", 12, 3.8),
-        food("fries", "Fries", "fryer", "🍟", 11, 3.6),
-        food("rings", "Onion Rings", "fryer", "🧅", 12, 4.0),
-        food("cheeseburger", "Cheeseburger", "grill", "🧀", 20, 4.6, {
+        food("burger", "Hamburger", "grill", "burger.webp", 14, 4.4),
+        food("hotdog", "Hot Dog", "grill", "hotdog.webp", 12, 3.8),
+        food("fries", "Fries", "fryer", "fries.webp", 11, 3.6),
+        food("rings", "Onion Rings", "fryer", "onion_rings.webp", 12, 4.0),
+        food("cheeseburger", "Cheeseburger", "grill", "cheeseburger.webp", 20, 4.6, {
           start: false,
           unlock: 42,
           comboOf: "burger",
           topping: "cheese",
         }),
-        food("chilidog", "Chili Dog", "grill", "🌶️", 19, 4.2, {
+        food("chilidog", "Chili Dog", "grill", "chilidog.webp", 19, 4.2, {
           start: false,
           unlock: 48,
           comboOf: "hotdog",
           topping: "chili",
         }),
-        food("shake", "Milkshake", "blender", "🥤", 18, 3.4, {
+        food("shake", "Milkshake", "blender", "milkshake.webp", 18, 3.4, {
           start: false,
           unlock: 56,
-        }),
-        food("corndog", "Corn Dog", "fryer", "🌽", 17, 4.1, {
-          start: false,
-          unlock: 64,
         }),
       ],
     },
@@ -137,12 +152,12 @@
       id: "mexican",
       name: "Mexican Street Cart",
       short: "Mexican",
+      bg: "assets/backgrounds/bg_mexican.webp",
       tagline: "Tacos, elote, and cinnamon sugar.",
       stations: [
         { id: "grill", name: "Plancha", verb: "Grill" },
         { id: "fryer", name: "Fryer", verb: "Fry" },
       ],
-      unlockStations: { horchata: { id: "blender", name: "Agua", verb: "Blend" } },
       palette: {
         skyTop: "#2a1848",
         skyBot: "#c45a2a",
@@ -158,20 +173,18 @@
         glow: "rgba(255, 120, 60, 0.38)",
       },
       foods: [
-        food("taco", "Street Taco", "grill", "🌮", 15, 4.0),
-        food("elote", "Elote", "grill", "🌽", 14, 4.3),
-        food("quesadilla", "Quesadilla", "grill", "🫓", 16, 4.5),
-        food("churro", "Churro", "fryer", "🥖", 13, 3.7),
-        food("burrito", "Burrito", "grill", "🌯", 21, 4.8, { start: false, unlock: 50 }),
-        food("nachos", "Loaded Nachos", "fryer", "🧀", 20, 4.0, { start: false, unlock: 58 }),
-        food("horchata", "Horchata", "blender", "🥛", 17, 3.2, { start: false, unlock: 66 }),
-        food("tamale", "Tamale", "grill", "🫔", 19, 4.6, { start: false, unlock: 74 }),
+        food("taco", "Street Taco", "grill", "taco.webp", 15, 4.0),
+        food("elote", "Elote", "grill", "elote.webp", 14, 4.3),
+        food("quesadilla", "Quesadilla", "grill", "quesadilla.webp", 16, 4.5),
+        food("churro", "Churro", "fryer", "churros.webp", 13, 3.7),
+        food("nachos", "Loaded Fries", "fryer", "loaded_fries.webp", 20, 4.0, { start: false, unlock: 58 }),
       ],
     },
     {
       id: "smoothie",
       name: "Smoothie & Juice Cart",
       short: "Smoothie",
+      bg: "assets/backgrounds/bg_smoothie.webp",
       tagline: "Fast blenders, bright cups, happy regulars.",
       stations: [
         { id: "blender", name: "Blender A", verb: "Blend" },
@@ -193,20 +206,18 @@
         glow: "rgba(80, 255, 210, 0.32)",
       },
       foods: [
-        food("berry", "Berry Blast", "blender", "🫐", 14, 3.0),
-        food("mango", "Mango-Pineapple", "blender", "🥭", 15, 3.1),
-        food("detox", "Green Detox", "blender2", "🥬", 14, 3.2),
-        food("pbbanana", "PB-Banana", "blender2", "🍌", 16, 3.3),
-        food("acai", "Acai Bowl", "bowl", "🍇", 18, 3.4, { start: false, unlock: 52 }),
-        food("citrus", "Citrus Cooler", "blender", "🍊", 17, 2.9, { start: false, unlock: 60 }),
-        food("coconut", "Coconut Wave", "blender2", "🥥", 18, 3.0, { start: false, unlock: 68 }),
-        food("dragon", "Dragonfruit Bowl", "bowl", "🐉", 22, 3.5, { start: false, unlock: 76 }),
+        food("berry", "Berry Blast", "blender", "smoothie_berry.webp", 14, 3.0),
+        food("mango", "Mango-Pineapple", "blender", "smoothie_mango.webp", 15, 3.1),
+        food("detox", "Green Detox", "blender2", "smoothie_green.webp", 14, 3.2),
+        food("pbbanana", "PB-Banana", "blender2", "smoothie_pb.webp", 16, 3.3),
+        food("acai", "Acai Bowl", "bowl", "acai_bowl.webp", 18, 3.4, { start: false, unlock: 52 }),
       ],
     },
     {
       id: "veggie",
       name: "Vegetarian Street Stand",
       short: "Veggie",
+      bg: "assets/backgrounds/bg_vegetarian.webp",
       tagline: "Crisp falafel, skewers, and warm pita.",
       stations: [
         { id: "grill", name: "Grill", verb: "Grill" },
@@ -228,20 +239,17 @@
         glow: "rgba(180, 230, 90, 0.3)",
       },
       foods: [
-        food("falafel", "Falafel Wrap", "fryer", "🧆", 15, 3.8),
-        food("skewer", "Veggie Skewer", "grill", "🍢", 14, 4.2),
-        food("pita", "Loaded Pita", "grill", "🥙", 16, 4.4),
-        food("cauli", "Cauli Bites", "fryer", "🥦", 13, 3.6),
-        food("hummus", "Hummus Plate", "oven", "🥣", 18, 3.5, { start: false, unlock: 54 }),
-        food("pepper", "Stuffed Pepper", "oven", "🫑", 20, 4.6, { start: false, unlock: 62 }),
-        food("vegburger", "Veggie Burger", "grill", "🍔", 21, 4.5, { start: false, unlock: 70 }),
-        food("kale", "Kale Chips", "fryer", "🥗", 17, 3.3, { start: false, unlock: 78 }),
+        food("falafel", "Falafel Wrap", "fryer", "falafel_wrap.webp", 15, 3.8),
+        food("skewer", "Veggie Skewer", "grill", "veggie_skewer.webp", 14, 4.2),
+        food("pita", "Loaded Pita", "grill", "loaded_pita.webp", 16, 4.4),
+        food("cauli", "Cauli Bites", "fryer", "cauliflower_bites.webp", 13, 3.6),
       ],
     },
     {
       id: "tokyo",
       name: "Tokyo Night Market",
       short: "Tokyo",
+      bg: "assets/backgrounds/bg_tokyo.webp",
       tagline: "Lanterns, ramen steam, and sweet taiyaki.",
       stations: [
         { id: "grill", name: "Yakitori", verb: "Grill" },
@@ -263,20 +271,17 @@
         glow: "rgba(255, 70, 140, 0.34)",
       },
       foods: [
-        food("yakitori", "Yakitori", "grill", "🍢", 15, 3.9),
-        food("ramen", "Ramen Bowl", "pot", "🍜", 18, 4.8),
-        food("gyoza", "Gyoza", "pot", "🥟", 14, 4.0),
-        food("taiyaki", "Taiyaki", "oven", "🐟", 13, 3.7),
-        food("onigiri", "Onigiri", "oven", "🍙", 16, 3.2, { start: false, unlock: 56 }),
-        food("takoyaki", "Takoyaki", "grill", "🐙", 19, 4.1, { start: false, unlock: 64 }),
-        food("matcha", "Matcha Latte", "pot", "🍵", 17, 3.0, { start: false, unlock: 72 }),
-        food("karaage", "Karaage", "grill", "🍗", 20, 4.3, { start: false, unlock: 80 }),
+        food("yakitori", "Yakitori", "grill", "yakitori.webp", 15, 3.9),
+        food("ramen", "Ramen Bowl", "pot", "ramen.webp", 18, 4.8),
+        food("gyoza", "Gyoza", "pot", "gyoza.webp", 14, 4.0),
+        food("taiyaki", "Taiyaki", "oven", "taiyaki.webp", 13, 3.7),
       ],
     },
     {
       id: "italian",
       name: "Italian Backstreet",
       short: "Italian",
+      bg: "assets/backgrounds/bg_italian.webp",
       tagline: "Brick oven glow and garlic in the air.",
       stations: [
         { id: "oven", name: "Brick Oven", verb: "Bake" },
@@ -298,20 +303,17 @@
         glow: "rgba(255, 140, 60, 0.36)",
       },
       foods: [
-        food("pizza", "Pizza Slice", "oven", "🍕", 16, 4.6),
-        food("meatball", "Meatball Sub", "grill", "🥖", 17, 4.4),
-        food("knots", "Garlic Knots", "oven", "🧄", 13, 3.8),
-        food("cannoli", "Cannoli", "prep", "🍦", 15, 3.3),
-        food("lasagna", "Lasagna", "oven", "🫕", 22, 5.0, { start: false, unlock: 58 }),
-        food("gelato", "Gelato", "prep", "🍨", 18, 3.1, { start: false, unlock: 66 }),
-        food("espresso", "Espresso", "prep", "☕", 14, 2.8, { start: false, unlock: 74 }),
-        food("arancini", "Arancini", "grill", "🍘", 19, 4.0, { start: false, unlock: 82 }),
+        food("pizza", "Pizza Slice", "oven", "pizza_slice.webp", 16, 4.6),
+        food("meatball", "Meatball Sub", "grill", "meatball_sub.webp", 17, 4.4),
+        food("knots", "Garlic Knots", "oven", "garlic_knots.webp", 13, 3.8),
+        food("cannoli", "Cannoli", "prep", "cannoli.webp", 15, 3.3),
       ],
     },
     {
       id: "bbq",
       name: "Southern BBQ Alley",
       short: "BBQ",
+      bg: "assets/backgrounds/bg_bbq.webp",
       tagline: "Smoke, sliders, and skillet cornbread.",
       stations: [
         { id: "grill", name: "Smoker", verb: "Smoke" },
@@ -333,14 +335,10 @@
         glow: "rgba(255, 110, 40, 0.4)",
       },
       foods: [
-        food("slider", "Pork Slider", "grill", "🍔", 16, 4.3),
-        food("ribs", "Ribs", "grill", "🍖", 20, 5.2),
-        food("mac", "Mac & Cheese", "pot", "🧀", 15, 4.4),
-        food("cornbread", "Cornbread", "oven", "🍞", 13, 3.9),
-        food("brisket", "Brisket Plate", "grill", "🥩", 24, 5.4, { start: false, unlock: 60 }),
-        food("beans", "BBQ Beans", "pot", "🫘", 16, 4.0, { start: false, unlock: 68 }),
-        food("tea", "Sweet Tea", "pot", "🍹", 14, 2.9, { start: false, unlock: 76 }),
-        food("cobbler", "Peach Cobbler", "oven", "🍑", 21, 4.2, { start: false, unlock: 84 }),
+        food("slider", "Pork Slider", "grill", "pork_slider.webp", 16, 4.3),
+        food("ribs", "Ribs", "grill", "bbq_ribs.webp", 20, 5.2),
+        food("mac", "Mac & Cheese", "pot", "mac_cheese.webp", 15, 4.4),
+        food("cornbread", "Cornbread", "oven", "cornbread.webp", 13, 3.9),
       ],
     },
   ];
@@ -443,6 +441,8 @@
   global.AC.SAVE_KEY = SAVE_KEY;
   global.AC.UPGRADES = UPGRADES;
   global.AC.CUSTOMERS = CUSTOMERS;
+  global.AC.CUSTOMER_SPRITES = CUSTOMER_SPRITES;
+  global.AC.PROPS = PROPS;
   global.AC.REGIONS = REGIONS;
   global.AC.regionByIndex = regionByIndex;
   global.AC.foodById = foodById;
