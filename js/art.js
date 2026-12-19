@@ -230,42 +230,57 @@
     roundRect(ctx, 10, 286, 300, 48, 12);
     ctx.stroke();
 
-    const grillCount = layout && layout.cook ? layout.cook.length : 2;
-    const grillW = Math.min(268, 28 + grillCount * 78);
-    fillRound(ctx, 12, 338, grillW, 78, 14, "#5d6772");
-    ctx.fillStyle = "#2c333c";
-    roundRect(ctx, 18, 344, grillW - 12, 58, 10);
+    fillRound(ctx, 8, 334, 250, 88, 16, "#5d6772");
+    ctx.fillStyle = "#241c18";
+    roundRect(ctx, 14, 340, 238, 72, 12);
     ctx.fill();
+    drawSprite(ctx, "assets/foods/station_grill.webp", 133, 378, 220, 78);
     ctx.fillStyle = "#d5dde6";
     for (let i = 0; i < 3; i++) {
       ctx.beginPath();
-      ctx.arc(28 + i * 16, 408, 4, 0, Math.PI * 2);
+      ctx.arc(26 + i * 14, 414, 3.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    const sideCount = layout && layout.side ? layout.side.length : 1;
-    const fryW = Math.min(250, 24 + sideCount * 78);
-    fillRound(ctx, 12, 432, fryW, 78, 14, "#6a7380");
-    ctx.fillStyle = "#3a424c";
-    roundRect(ctx, 18, 438, fryW - 12, 56, 10);
+    fillRound(ctx, 8, 428, 250, 82, 16, "#8b95a2");
+    ctx.fillStyle = "#c5ced6";
+    roundRect(ctx, 14, 434, 238, 68, 12);
     ctx.fill();
+    const oil = ctx.createLinearGradient(0, 442, 0, 494);
+    oil.addColorStop(0, "#f0c14a");
+    oil.addColorStop(1, "#c9841e");
+    ctx.fillStyle = oil;
+    roundRect(ctx, 22, 444, 222, 48, 10);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.fillRect(30, 448, 70, 5);
+    if (t) {
+      ctx.fillStyle = "rgba(255, 244, 200, 0.7)";
+      for (let i = 0; i < 8; i++) {
+        const bx = 36 + ((i * 27 + t * 18) % 200);
+        const by = 456 + ((t * 14 + i * 9) % 28);
+        ctx.beginPath();
+        ctx.arc(bx, by, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.fillStyle = "#e7edf2";
     ctx.beginPath();
-    ctx.arc(28, 500, 4, 0, Math.PI * 2);
-    ctx.arc(44, 500, 4, 0, Math.PI * 2);
+    ctx.arc(26, 502, 3.5, 0, Math.PI * 2);
+    ctx.arc(40, 502, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
-    fillRound(ctx, 268, 338, 110, 128, 16, "#c5ced8");
+    fillRound(ctx, 262, 328, 122, 178, 18, "#c5ced8");
     ctx.fillStyle = "#8e99a6";
-    roundRect(ctx, 278, 438, 90, 18, 8);
+    roundRect(ctx, 274, 478, 98, 18, 8);
     ctx.fill();
     ctx.fillStyle = "#eef3f7";
-    roundRect(ctx, 292, 352, 62, 28, 8);
+    roundRect(ctx, 286, 342, 74, 34, 10);
     ctx.fill();
     ctx.fillStyle = "#6d7884";
-    ctx.fillRect(318, 378, 10, 36);
-    ctx.fillStyle = "rgba(255,255,255,0.35)";
-    ctx.fillRect(296, 356, 24, 6);
+    ctx.fillRect(316, 374, 14, 42);
+    ctx.fillStyle = "rgba(255,255,255,0.4)";
+    ctx.fillRect(292, 348, 28, 7);
     if (t) {
       ctx.fillStyle = "rgba(255,255,255,0.0)";
     }
@@ -543,16 +558,28 @@
     }
   }
 
-  function drawGrillSlot(ctx, slot, x, y, t) {
+  function usesSkillet(region) {
+    const name = region && region.cookName;
+    return name === "Grill" || name === "Plancha" || name === "Smoker" || name === "Skillet";
+  }
+
+  function usesBasket(region) {
+    return region && region.sideName === "Fryer";
+  }
+
+  function drawGrillSlot(ctx, slot, x, y, t, size, region) {
+    const s = size || 72;
     ctx.save();
     ctx.translate(x, y);
     const busy = slot.item && slot.item.state !== "burnt";
-    if (busy) {
-      ctx.shadowColor = "rgba(255, 120, 40, 0.8)";
-      ctx.shadowBlur = 12;
+    if (usesSkillet(region)) {
+      if (busy) {
+        ctx.shadowColor = "rgba(255, 120, 40, 0.75)";
+        ctx.shadowBlur = 10;
+      }
+      drawSprite(ctx, "assets/foods/skillet.webp", 0, 4, s * 1.22, s * 0.9);
+      ctx.shadowBlur = 0;
     }
-    drawSprite(ctx, "assets/foods/station_grill.webp", 0, 6, 70, 52);
-    ctx.shadowBlur = 0;
     if (slot.item) {
       const stage = cookStage(slot.item);
       if (stage === "ready") {
@@ -560,28 +587,34 @@
         ctx.shadowBlur = 10;
       }
       ctx.save();
-      ctx.translate(0, -2);
+      ctx.translate(usesSkillet(region) ? -s * 0.04 : 0, usesSkillet(region) ? -2 : 0);
+      const foodScale = Math.max(0.72, s / 78);
+      ctx.scale(foodScale, foodScale);
       drawCookPiece(ctx, slot.item, t);
       ctx.restore();
       ctx.shadowBlur = 0;
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = stage === "burnt" ? "#444" : stage === "ready" ? "#7CFFB2" : slot.item.state === "warning" ? "#ff9f1c" : "#ffe08a";
       ctx.beginPath();
-      ctx.arc(0, 0, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
+      ctx.arc(0, 0, s * 0.38, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
       ctx.stroke();
     }
     ctx.restore();
   }
 
-  function drawFryerVat(ctx, slot, x, y, t) {
+  function drawFryerVat(ctx, slot, x, y, t, size, region) {
+    const s = size || 64;
     ctx.save();
     ctx.translate(x, y);
-    drawSprite(ctx, "assets/foods/station_fryer.webp", 0, 4, 68, 54);
 
     const cooking = slot.item && slot.item.state === "cooking";
     const ready = slot.item && (slot.item.state === "ready" || slot.item.state === "warning");
     const burnt = slot.item && slot.item.state === "burnt";
-    const lift = ready ? -12 : burnt ? -4 : cooking ? 3 : 0;
+    const lift = ready ? -10 : burnt ? -3 : cooking ? 2 : 0;
+    const basket = usesBasket(region);
+    if (basket && !slot.item) {
+      drawSprite(ctx, "assets/foods/basket_empty.webp", 0, 2, s * 0.92, s * 0.92);
+    }
     if (cooking) {
       ctx.fillStyle = "rgba(255,255,255,0.7)";
       for (let i = 0; i < 5; i++) {
@@ -600,12 +633,14 @@
         ctx.shadowColor = "rgba(255, 214, 90, 0.95)";
         ctx.shadowBlur = 12;
       }
+      const foodScale = Math.max(0.78, s / 70);
+      ctx.scale(foodScale, foodScale);
       drawCookPiece(ctx, slot.item, t);
       ctx.restore();
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = burnt ? "#444" : ready ? "#7CFFB2" : "#ffe08a";
       ctx.beginPath();
-      ctx.arc(0, 0, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
+      ctx.arc(0, 0, s * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
       ctx.stroke();
     }
     ctx.restore();

@@ -465,14 +465,39 @@
     }
     const cook = [];
     const cookN = r ? r.cook.length : 2;
-    for (let i = 0; i < cookN; i++) cook.push({ i: i, x: 52 + i * 78, y: 378, r: 28 });
+    const cookSize = cookN <= 2 ? 78 : cookN === 3 ? 68 : 56;
+    for (let i = 0; i < cookN; i++) {
+      cook.push({
+        i: i,
+        x: 22 + ((236 - 22) * (i + 0.5)) / cookN,
+        y: 378,
+        r: cookSize * 0.46,
+        size: cookSize,
+      });
+    }
     const side = [];
     const sideN = r ? r.side.length : 1;
-    for (let i = 0; i < sideN; i++) side.push({ i: i, x: 52 + i * 78, y: 468, r: 28 });
+    const sideSize = sideN === 1 ? 72 : sideN === 2 ? 62 : 52;
+    for (let i = 0; i < sideN; i++) {
+      side.push({
+        i: i,
+        x: 22 + ((236 - 22) * (i + 0.5)) / sideN,
+        y: 470,
+        r: sideSize * 0.48,
+        size: sideSize,
+      });
+    }
     const blend = [];
     const drinks = [];
     const drinkN = r ? r.drinks.length : 1;
-    for (let i = 0; i < drinkN; i++) drinks.push({ i: i, x: 322, y: 418 + i * 46, r: 24 });
+    const drinkSlots = drinkN === 1
+      ? [{ x: 323, y: 430, r: 36, size: 64 }]
+      : drinkN === 2
+        ? [{ x: 300, y: 426, r: 30, size: 54 }, { x: 348, y: 426, r: 30, size: 54 }]
+        : [{ x: 298, y: 402, r: 26, size: 48 }, { x: 348, y: 402, r: 26, size: 48 }, { x: 323, y: 460, r: 26, size: 48 }];
+    for (let i = 0; i < drinkN; i++) {
+      drinks.push({ i: i, x: drinkSlots[i].x, y: drinkSlots[i].y, r: drinkSlots[i].r, size: drinkSlots[i].size });
+    }
 
     const buttons = [];
     const addRow = function (items, y, kind) {
@@ -570,8 +595,8 @@
         return;
       }
     }
-    if (this.tapStation(x, y, L.cook, this.round.cook, 36)) return;
-    if (this.tapStation(x, y, L.side, this.round.side, 44)) return;
+    if (this.tapStation(x, y, L.cook, this.round.cook, 34)) return;
+    if (this.tapStation(x, y, L.side, this.round.side, 36)) return;
     for (let i = 0; i < L.blend.length; i++) {
       if (this.hit(x, y, L.blend[i].x, L.blend[i].y, L.blend[i].r + 4)) {
         this.tapCookSlot(this.round.blend, i);
@@ -688,12 +713,13 @@
 
   Game.prototype.tapStation = function (x, y, layoutSlots, slots, radius) {
     let best = -1;
-    let bestDist = radius * radius;
+    let bestDist = Infinity;
     for (let i = 0; i < layoutSlots.length; i++) {
+      const rad = Math.max(radius, layoutSlots[i].r || 0);
       const dx = x - layoutSlots[i].x;
       const dy = y - layoutSlots[i].y;
       const dist = dx * dx + dy * dy;
-      if (dist <= bestDist) {
+      if (dist <= rad * rad && dist < bestDist) {
         bestDist = dist;
         best = i;
       }
@@ -1385,12 +1411,17 @@
     }, this);
 
     const grillBusy = r.cook.some(function (s) { return s.item && s.item.state !== "burnt"; });
-    ART.drawGrillBed(ctx, 8, 338, 280, 78, grillBusy, this.t);
-    ctx.fillStyle = "#fff6e8";
+    ART.drawGrillBed(ctx, 8, 334, 250, 88, grillBusy, this.t);
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(this.region.cookName, 22, 352);
-    ctx.fillText(this.region.sideName, 22, 446);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(20, 12, 8, 0.7)";
+    ctx.strokeText(this.region.cookName, 18, 348);
+    ctx.fillStyle = "#fff6e8";
+    ctx.fillText(this.region.cookName, 18, 348);
+    ctx.strokeText(this.region.sideName, 18, 442);
+    ctx.fillStyle = "#2a2118";
+    ctx.fillText(this.region.sideName, 18, 442);
 
     const shake = r.plateShake > 0 ? Math.sin(this.t * 40) * 4 : 0;
     L.plates.forEach(function (p) {
@@ -1410,7 +1441,7 @@
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.scale(scale, scale);
-      ART.drawGrillSlot(ctx, r.cook[s.i], 0, 0, this.t);
+      ART.drawGrillSlot(ctx, r.cook[s.i], 0, 0, this.t, s.size, this.region);
       ctx.restore();
     }, this);
     L.side.forEach(function (s) {
@@ -1419,7 +1450,7 @@
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.scale(scale, scale);
-      ART.drawFryerVat(ctx, r.side[s.i], 0, 0, this.t);
+      ART.drawFryerVat(ctx, r.side[s.i], 0, 0, this.t, s.size, this.region);
       ctx.restore();
     }, this);
     L.drinks.forEach(function (d) {
@@ -1434,15 +1465,15 @@
         ctx.strokeStyle = "rgba(124, 255, 178, " + (0.55 + Math.sin(this.t * 6) * 0.35) + ")";
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(d.x, d.y, 24, 0, Math.PI * 2);
+        ctx.arc(d.x, d.y, (d.size || 56) * 0.48, 0, Math.PI * 2);
         ctx.stroke();
       }
-      if (food) ART.drawFoodSprite(ctx, food, d.x, d.y, 36, "ready");
+      if (food) ART.drawFoodSprite(ctx, food, d.x, d.y, d.size || 64, "ready");
       ctx.restore();
       ctx.fillStyle = "#fff6e8";
-      ctx.font = "bold 9px Trebuchet MS, sans-serif";
+      ctx.font = "bold 10px Trebuchet MS, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(cup && cup.ready ? (this.region.drinkName || "Drink") : "Refill", d.x, d.y + 28);
+      ctx.fillText(cup && cup.ready ? (this.region.drinkName || "Drink") : "Refill", d.x, d.y + (d.size || 64) * 0.52);
     }, this);
 
     r.coins.forEach(function (pile, i) {
