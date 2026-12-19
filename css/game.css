@@ -12,6 +12,7 @@
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 html,
@@ -20,6 +21,8 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
   background:
     radial-gradient(circle at 50% 0%, #3a2040 0%, #120c14 55%, #07060a 100%);
   color: var(--cream);
@@ -94,8 +97,6 @@ body {
 
 .timer-wrap {
   flex: 1;
-  background: rgba(10, 8, 14, 0.55);
-  border: 2px solid rgba(255, 230, 180, 0.25);
   border-radius: 999px;
   height: 28px;
   position: relative;
@@ -120,20 +121,36 @@ body {
   text-shadow: 0 1px 2px #000;
 }
 
+.hud-chip,
+.timer-wrap {
+  background: rgba(18, 12, 16, 0.55);
+  border: 1px solid rgba(255, 236, 200, 0.28);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
 .hud-chip {
   min-width: 64px;
   height: 34px;
   padding: 0 8px 0 4px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(48, 28, 18, 0.82), rgba(16, 10, 12, 0.78));
-  border: 2px solid rgba(255, 220, 150, 0.38);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
   font-weight: 800;
   font-size: 14px;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+}
+
+.hud-chip.bump {
+  animation: counterBump 0.28s cubic-bezier(0.2, 1.4, 0.3, 1);
+}
+
+@keyframes counterBump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 
 .hud-ico,
@@ -285,10 +302,66 @@ body {
   font-family: inherit;
 }
 
+.primary,
+.secondary,
+.danger,
+.shop-card,
+.icon-btn {
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.primary:active,
+.secondary:active,
+.danger:active,
+.shop-card:active,
+.icon-btn:active {
+  transform: translateY(2px) scale(0.98);
+}
+
 .primary {
-  background: linear-gradient(180deg, #ff6b57, #d1322c);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ff7a66, #d1322c);
   color: white;
-  box-shadow: 0 6px 0 #7a1d1d;
+  box-shadow: 0 6px 0 #7a1d1d, 0 10px 18px rgba(0, 0, 0, 0.28);
+}
+
+.primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 48%, transparent 62%);
+  transform: translateX(-120%);
+  animation: sheen 2.8s ease-in-out infinite;
+}
+
+@keyframes sheen {
+  0%, 55% { transform: translateX(-120%); }
+  80%, 100% { transform: translateX(120%); }
+}
+
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+#titleScreen:not(.hidden),
+#shopScreen:not(.hidden),
+#resultsScreen:not(.hidden),
+#settingsModal:not(.hidden) {
+  animation: overlayIn 0.22s ease;
+}
+
+.title-banner,
+#shopScreen h2,
+#resultsScreen,
+.shop-card {
+  animation: sheetUp 0.36s cubic-bezier(0.2, 1.15, 0.3, 1);
 }
 
 .secondary {
@@ -313,6 +386,7 @@ body {
 #settingsModal {
   background: rgba(16, 10, 18, 0.97);
   overflow: auto;
+  touch-action: pan-y;
 }
 
 #shopScreen h2,
@@ -336,14 +410,33 @@ body {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 50px;
-  border: 0;
-  border-radius: 14px;
-  padding: 6px 10px;
-  background: linear-gradient(180deg, #3a2a32, #241820);
+  min-height: 58px;
+  border: 1px solid rgba(255, 230, 190, 0.12);
+  border-radius: 16px;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, #43323a, #241820);
   color: var(--cream);
   text-align: left;
   font-family: inherit;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.pips {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.pips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.pips i.on {
+  background: #ffd166;
+  box-shadow: 0 0 6px rgba(255, 209, 102, 0.7);
 }
 
 .shop-card:disabled {

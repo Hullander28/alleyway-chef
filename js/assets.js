@@ -24,6 +24,17 @@
         paths.push(food.sprite);
       });
     });
+    [
+      "patty_raw", "patty_cooked", "patty_burnt",
+      "frank_raw", "frank_cooked", "frank_burnt",
+      "bun_burger", "bun_hotdog",
+      "topping_cheese", "topping_chili",
+      "plate_empty", "station_grill", "station_fryer",
+      "basket_fries", "basket_rings",
+      "cheeseburger", "chilidog", "burger", "hotdog", "fries", "onion_rings",
+    ].forEach(function (name) {
+      paths.push("assets/foods/" + name + ".webp");
+    });
     return paths.filter(function (path, i, arr) {
       return path && arr.indexOf(path) === i;
     });
