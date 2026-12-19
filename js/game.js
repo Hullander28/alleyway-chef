@@ -476,7 +476,7 @@
     }
     const cook = [];
     const cookN = r ? r.cook.length : 2;
-    const cookSize = 54;
+    const cookSize = 59.4;
     if (cookN <= 2) {
       for (let i = 0; i < cookN; i++) {
         cook.push({
