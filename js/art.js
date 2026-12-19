@@ -234,7 +234,7 @@
     ctx.fillStyle = "#241c18";
     roundRect(ctx, 14, 340, 238, 72, 12);
     ctx.fill();
-    drawSprite(ctx, "assets/foods/station_grill.webp", 133, 378, 220, 78);
+    drawSprite(ctx, "assets/foods/station_grill.webp", 133, 382, 232, 84);
     ctx.fillStyle = "#d5dde6";
     for (let i = 0; i < 3; i++) {
       ctx.beginPath();
@@ -242,28 +242,21 @@
       ctx.fill();
     }
 
-    fillRound(ctx, 8, 428, 250, 82, 16, "#8b95a2");
-    ctx.fillStyle = "#c5ced6";
-    roundRect(ctx, 14, 434, 238, 68, 12);
+    fillRound(ctx, 8, 428, 250, 82, 16, "#9aa4b0");
+    ctx.fillStyle = "#d5dde4";
+    roundRect(ctx, 14, 434, 238, 70, 12);
     ctx.fill();
-    const oil = ctx.createLinearGradient(0, 442, 0, 494);
-    oil.addColorStop(0, "#f0c14a");
-    oil.addColorStop(1, "#c9841e");
+    ctx.fillStyle = "#6d7884";
+    roundRect(ctx, 20, 440, 226, 56, 10);
+    ctx.fill();
+    const oil = ctx.createLinearGradient(0, 446, 0, 492);
+    oil.addColorStop(0, "#f6c453");
+    oil.addColorStop(1, "#c47a16");
     ctx.fillStyle = oil;
-    roundRect(ctx, 22, 444, 222, 48, 10);
+    roundRect(ctx, 24, 446, 218, 44, 8);
     ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.28)";
-    ctx.fillRect(30, 448, 70, 5);
-    if (t) {
-      ctx.fillStyle = "rgba(255, 244, 200, 0.7)";
-      for (let i = 0; i < 8; i++) {
-        const bx = 36 + ((i * 27 + t * 18) % 200);
-        const by = 456 + ((t * 14 + i * 9) % 28);
-        ctx.beginPath();
-        ctx.arc(bx, by, 1.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    ctx.fillRect(32, 450, 64, 4);
     ctx.fillStyle = "#e7edf2";
     ctx.beginPath();
     ctx.arc(26, 502, 3.5, 0, Math.PI * 2);
@@ -568,16 +561,20 @@
   }
 
   function drawGrillSlot(ctx, slot, x, y, t, size, region) {
-    const s = size || 72;
+    const s = size || 52;
     ctx.save();
     ctx.translate(x, y);
     const busy = slot.item && slot.item.state !== "burnt";
     if (usesSkillet(region)) {
+      ctx.fillStyle = "rgba(8, 4, 2, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(1, s * 0.3, s * 0.5, s * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
       if (busy) {
-        ctx.shadowColor = "rgba(255, 120, 40, 0.75)";
-        ctx.shadowBlur = 10;
+        ctx.shadowColor = "rgba(255, 120, 40, 0.7)";
+        ctx.shadowBlur = 8;
       }
-      drawSprite(ctx, "assets/foods/skillet.webp", 0, 4, s * 1.22, s * 0.9);
+      drawSprite(ctx, "assets/foods/skillet.webp", 0, 2, s * 1.18, s * 0.84);
       ctx.shadowBlur = 0;
     }
     if (slot.item) {
@@ -587,63 +584,103 @@
         ctx.shadowBlur = 10;
       }
       ctx.save();
-      ctx.translate(usesSkillet(region) ? -s * 0.04 : 0, usesSkillet(region) ? -2 : 0);
-      const foodScale = Math.max(0.72, s / 78);
+      ctx.translate(usesSkillet(region) ? -s * 0.06 : 0, usesSkillet(region) ? -1 : 0);
+      const foodScale = Math.max(0.58, s / 86);
       ctx.scale(foodScale, foodScale);
       drawCookPiece(ctx, slot.item, t);
       ctx.restore();
       ctx.shadowBlur = 0;
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3;
       ctx.strokeStyle = stage === "burnt" ? "#444" : stage === "ready" ? "#7CFFB2" : slot.item.state === "warning" ? "#ff9f1c" : "#ffe08a";
       ctx.beginPath();
-      ctx.arc(0, 0, s * 0.38, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
+      ctx.arc(0, 0, s * 0.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
       ctx.stroke();
     }
     ctx.restore();
   }
 
   function drawFryerVat(ctx, slot, x, y, t, size, region) {
-    const s = size || 64;
+    const s = size || 48;
     ctx.save();
     ctx.translate(x, y);
 
     const cooking = slot.item && slot.item.state === "cooking";
     const ready = slot.item && (slot.item.state === "ready" || slot.item.state === "warning");
     const burnt = slot.item && slot.item.state === "burnt";
-    const lift = ready ? -10 : burnt ? -3 : cooking ? 2 : 0;
+    const lift = ready ? -4 : burnt ? -1 : cooking ? 1 : 0;
     const basket = usesBasket(region);
     if (basket && !slot.item) {
-      drawSprite(ctx, "assets/foods/basket_empty.webp", 0, 2, s * 0.92, s * 0.92);
+      drawSprite(ctx, "assets/foods/basket_empty.webp", 0, 6 + lift, s * 0.98, s * 1.02);
     }
     if (cooking) {
-      ctx.fillStyle = "rgba(255,255,255,0.7)";
-      for (let i = 0; i < 5; i++) {
-        const bx = -12 + ((i * 8 + t * 20) % 26);
-        const by = 6 - ((t * 18 + i * 7) % 14);
+      ctx.fillStyle = "rgba(255, 248, 220, 0.85)";
+      for (let i = 0; i < 6; i++) {
+        const bx = -s * 0.28 + ((i * 7 + t * 22) % (s * 0.56));
+        const by = s * 0.18 - ((t * 16 + i * 6) % 12);
         ctx.beginPath();
-        ctx.arc(bx, by, 2, 0, Math.PI * 2);
+        ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
     if (slot.item) {
       ctx.save();
-      ctx.translate(0, lift);
+      ctx.translate(0, 4 + lift);
       if (ready) {
         ctx.shadowColor = "rgba(255, 214, 90, 0.95)";
         ctx.shadowBlur = 12;
       }
-      const foodScale = Math.max(0.78, s / 70);
-      ctx.scale(foodScale, foodScale);
-      drawCookPiece(ctx, slot.item, t);
+      const id = slot.item.food && slot.item.food.id;
+      if (basket && (id === "fries" || id === "rings")) {
+        const stage = cookStage(slot.item);
+        drawSprite(ctx, id === "rings" ? "assets/foods/basket_rings.webp" : "assets/foods/basket_fries.webp", 0, 0, s * 0.95, s * 0.95, {
+          filter: stage === "burnt" ? "grayscale(0.7) brightness(0.45)" : "none",
+        });
+      } else {
+        const foodScale = Math.max(0.7, s / 64);
+        ctx.scale(foodScale, foodScale);
+        drawCookPiece(ctx, slot.item, t);
+      }
       ctx.restore();
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3;
       ctx.strokeStyle = burnt ? "#444" : ready ? "#7CFFB2" : "#ffe08a";
       ctx.beginPath();
-      ctx.arc(0, 0, s * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
+      ctx.arc(0, 2, s * 0.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  function drawFryerFront(ctx, frying, t) {
+    ctx.save();
+    roundRect(ctx, 24, 478, 218, 14, 6);
+    ctx.clip();
+    const oil = ctx.createLinearGradient(0, 478, 0, 492);
+    oil.addColorStop(0, "rgba(246, 196, 83, 0.42)");
+    oil.addColorStop(1, "rgba(176, 104, 16, 0.88)");
+    ctx.fillStyle = oil;
+    ctx.fillRect(24, 478, 218, 14);
+    ctx.fillStyle = frying ? "rgba(255, 248, 220, 0.9)" : "rgba(255, 236, 180, 0.45)";
+    const bubbles = frying ? 10 : 5;
+    for (let i = 0; i < bubbles; i++) {
+      const bx = 34 + ((i * 21 + (t || 0) * 16) % 198);
+      const by = 482 + (((t || 0) * 12 + i * 5) % 8);
+      ctx.beginPath();
+      ctx.arc(bx, by, frying ? 2 : 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = "#e7eef4";
+    ctx.lineWidth = 3;
+    roundRect(ctx, 20, 440, 226, 56, 10);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(28, 444);
+    ctx.lineTo(238, 444);
+    ctx.stroke();
   }
 
   function bunSprite(base) {
@@ -714,6 +751,7 @@
     drawGrillBed: drawGrillBed,
     drawGrillSlot: drawGrillSlot,
     drawFryerVat: drawFryerVat,
+    drawFryerFront: drawFryerFront,
     drawPatty: drawPatty,
     drawFrank: drawFrank,
     cookStage: cookStage,

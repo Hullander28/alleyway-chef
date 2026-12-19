@@ -465,25 +465,25 @@
     }
     const cook = [];
     const cookN = r ? r.cook.length : 2;
-    const cookSize = cookN <= 2 ? 78 : cookN === 3 ? 68 : 56;
+    const cookSize = cookN <= 2 ? 54 : cookN === 3 ? 46 : 40;
     for (let i = 0; i < cookN; i++) {
       cook.push({
         i: i,
         x: 22 + ((236 - 22) * (i + 0.5)) / cookN,
-        y: 378,
-        r: cookSize * 0.46,
+        y: 382,
+        r: Math.max(28, cookSize * 0.52),
         size: cookSize,
       });
     }
     const side = [];
     const sideN = r ? r.side.length : 1;
-    const sideSize = sideN === 1 ? 72 : sideN === 2 ? 62 : 52;
+    const sideSize = sideN === 1 ? 54 : sideN === 2 ? 48 : 42;
     for (let i = 0; i < sideN; i++) {
       side.push({
         i: i,
         x: 22 + ((236 - 22) * (i + 0.5)) / sideN,
-        y: 470,
-        r: sideSize * 0.48,
+        y: 466,
+        r: Math.max(28, sideSize * 0.62),
         size: sideSize,
       });
     }
@@ -1453,6 +1453,10 @@
       ART.drawFryerVat(ctx, r.side[s.i], 0, 0, this.t, s.size, this.region);
       ctx.restore();
     }, this);
+    if (this.region.sideName === "Fryer") {
+      const frying = r.side.some(function (s) { return s.item && s.item.state === "cooking"; });
+      ART.drawFryerFront(ctx, frying, this.t);
+    }
     L.drinks.forEach(function (d) {
       const cup = r.drinks[d.i];
       const food = this.unlockedFoods().find(function (f) { return f.kind === "drink"; });
