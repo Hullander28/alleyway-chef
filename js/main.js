@@ -20,6 +20,7 @@
     tutorial: $("tutorial"),
     playBtn: $("playBtn"),
     settingsBtn: $("settingsBtn"),
+    hudSettingsBtn: $("hudSettingsBtn"),
     closeSettings: $("closeSettings"),
     muteBtn: $("muteBtn"),
     settingsMute: $("settingsMute"),

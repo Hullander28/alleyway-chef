@@ -1,19 +1,23 @@
-/* Alleyway Chef — round loop, cooking, serving, shop, progression */
+/* Alleyway Chef — step-by-step assembly, serving, shop, and world tour */
 (function (global) {
   "use strict";
 
   const AC = global.AC;
   const ART = AC.art;
-
   const W = 390;
   const H = 844;
 
   function uid() {
     return Math.random().toString(36).slice(2, 9);
   }
-
   function pick(list) {
     return list[(Math.random() * list.length) | 0];
+  }
+  function sameSet(a, b) {
+    if (a.length !== b.length) return false;
+    const left = a.slice().sort().join("|");
+    const right = b.slice().sort().join("|");
+    return left === right;
   }
 
   function Game(canvas, ui) {
@@ -29,8 +33,6 @@
     this.last = 0;
     this.region = AC.regionByIndex(this.save.regionIndex);
     this.round = null;
-    this.shopNote = "";
-    this.hits = [];
     this.dpr = 1;
     this.scale = 1;
     this.ox = 0;
@@ -45,9 +47,7 @@
 
   Game.prototype.bind = function () {
     const self = this;
-    window.addEventListener("resize", function () {
-      self.resize();
-    });
+    window.addEventListener("resize", function () { self.resize(); });
     this.canvas.addEventListener("pointerdown", function (ev) {
       ev.preventDefault();
       AC.audio.unlock();
@@ -63,15 +63,17 @@
       AC.audio.tap();
       self.openSettings();
     });
+    if (this.ui.hudSettingsBtn) {
+      this.ui.hudSettingsBtn.addEventListener("click", function () {
+        AC.audio.tap();
+        self.openSettings();
+      });
+    }
     this.ui.closeSettings.addEventListener("click", function () {
       self.ui.settings.classList.add("hidden");
     });
-    this.ui.muteBtn.addEventListener("click", function () {
-      self.toggleMute();
-    });
-    this.ui.settingsMute.addEventListener("click", function () {
-      self.toggleMute();
-    });
+    this.ui.muteBtn.addEventListener("click", function () { self.toggleMute(); });
+    this.ui.settingsMute.addEventListener("click", function () { self.toggleMute(); });
     this.ui.tutorial.addEventListener("click", function () {
       self.ui.tutorial.classList.add("hidden");
       self.save.tutorialSeen = true;
@@ -91,15 +93,10 @@
       AC.audio.tap();
       self.leaveShop();
     });
-    this.ui.shopContinue.addEventListener("click", function () {
-      AC.audio.tap();
-      self.leaveShop();
-    });
   };
 
   Game.prototype.resize = function () {
-    const stage = this.ui.stage;
-    const rect = stage.getBoundingClientRect();
+    const rect = this.ui.stage.getBoundingClientRect();
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = Math.floor(rect.width * this.dpr);
     this.canvas.height = Math.floor(rect.height * this.dpr);
@@ -108,14 +105,7 @@
     this.scale = Math.min(rect.width / W, rect.height / H);
     this.ox = (rect.width - W * this.scale) / 2;
     this.oy = (rect.height - H * this.scale) / 2;
-    this.ctx.setTransform(
-      this.dpr * this.scale,
-      0,
-      0,
-      this.dpr * this.scale,
-      this.dpr * this.ox,
-      this.dpr * this.oy
-    );
+    this.ctx.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, this.dpr * this.ox, this.dpr * this.oy);
   };
 
   Game.prototype.toLocal = function (ev) {
@@ -136,16 +126,14 @@
   };
 
   Game.prototype.syncMuteButton = function () {
-    const label = this.muted ? "🔇" : "🔊";
-    this.ui.muteBtn.textContent = label;
+    this.ui.muteBtn.textContent = this.muted ? "🔇" : "🔊";
     this.ui.settingsMute.textContent = this.muted ? "Unmute sounds" : "Mute sounds";
   };
 
   Game.prototype.openSettings = function () {
     this.ui.settings.classList.remove("hidden");
     this.ui.settingsCash.textContent = "$" + this.save.cash;
-    this.ui.settingsTour.textContent =
-      "World Tour " + this.save.tour + " · " + AC.regionByIndex(this.save.regionIndex).name;
+    this.ui.settingsTour.textContent = "World Tour " + this.save.tour + " · " + AC.regionByIndex(this.save.regionIndex).name;
   };
 
   Game.prototype.showTitle = function () {
@@ -158,75 +146,51 @@
     this.ui.results.classList.add("hidden");
     this.ui.tutorial.classList.add("hidden");
     this.region = AC.regionByIndex(this.save.regionIndex);
-    this.ui.titleRegion.textContent =
-      "World Tour " + this.save.tour + " · " + this.region.name;
+    this.ui.titleRegion.textContent = "World Tour " + this.save.tour + " · " + this.region.name;
     this.ui.titleCash.textContent = "$" + this.save.cash;
   };
 
   Game.prototype.unlockedFoods = function () {
     const ids = this.save.unlockedFoods[this.region.id] || AC.startingFoods(this.region);
-    return this.region.foods.filter(function (f) {
-      return ids.indexOf(f.id) !== -1;
-    });
+    return this.region.foods.filter(function (f) { return ids.indexOf(f.id) !== -1; });
   };
 
-  Game.prototype.activeStations = function () {
-    const stations = this.region.stations.slice();
-    const unlocked = this.unlockedFoods();
-    const extra = this.region.unlockStations || {};
-    unlocked.forEach(function (food) {
-      if (extra[food.id] && !stations.some(function (s) { return s.id === extra[food.id].id; })) {
-        stations.push(extra[food.id]);
-      }
-    });
-    const needed = {};
-    unlocked.forEach(function (food) {
-      needed[food.station] = true;
-    });
-    return stations.filter(function (s) {
-      return needed[s.id] || s.id === "blender2";
-    });
+  Game.prototype.unlockedToppings = function () {
+    const ids = this.save.unlockedToppings[this.region.id] || AC.startingToppings(this.region);
+    return this.region.toppings.filter(function (t) { return ids.indexOf(t.id) !== -1; });
   };
 
   Game.prototype.startRound = function () {
     this.region = AC.regionByIndex(this.save.regionIndex);
-    if (AC.assets) {
-      const paths = [this.region.bg, AC.PROPS.cat, AC.PROPS.coin, AC.PROPS.star, AC.PROPS.chili];
-      this.region.foods.forEach(function (food) {
-        paths.push(food.sprite);
-      });
-      Object.keys(AC.CUSTOMER_SPRITES).forEach(function (id) {
-        paths.push(AC.CUSTOMER_SPRITES[id]);
-      });
-      AC.assets.preload(paths);
-    }
-    const duration = AC.roundDuration(this.save.globalRound, this.qa);
-    const goal = AC.cashGoal(this.save.globalRound, this.save.tour, this.save.regionIndex % 7);
-    const slotCount = 1 + (this.save.upgrades.extraSlots | 0);
-    const stations = this.activeStations().map(function (def) {
-      const slots = [];
-      for (let i = 0; i < slotCount; i++) slots.push({ item: null });
-      return { id: def.id, name: def.name, verb: def.verb, kind: def.id, slots: slots };
-    });
+    if (AC.assets) AC.assets.preload();
+    const plates = [];
+    for (let i = 0; i < AC.plateCount(this.save); i++) plates.push(this.emptyPlate());
+    const cook = [];
+    for (let i = 0; i < AC.burnerCount(this.save); i++) cook.push({ item: null });
+    const side = [];
+    for (let i = 0; i < AC.fryerCount(this.save); i++) side.push({ item: null });
     this.round = {
-      timeLeft: duration,
-      duration: duration,
-      goal: goal,
+      timeLeft: AC.roundDuration(this.save.globalRound, this.qa),
+      duration: AC.roundDuration(this.save.globalRound, this.qa),
+      goal: AC.cashGoal(this.save.globalRound, this.save.tour, this.save.regionIndex % 7),
       cash: 0,
       served: 0,
       missed: 0,
       combo: 0,
       comboTimer: 0,
       maxCombo: 0,
-      spawnTimer: 0.4,
+      spawnTimer: 0.3,
       customers: [null, null, null],
-      stations: stations,
-      plates: [null, null, null, null],
+      plates: plates,
+      selected: 0,
+      cook: cook,
+      side: side,
+      blend: this.region.drinks.length ? [{ item: null }] : [],
       held: null,
       popups: [],
       particles: [],
-      warnBeeped: {},
-      tips: 0,
+      flash: 0,
+      hint: "",
     };
     this.spawnCustomer();
     this.spawnCustomer();
@@ -235,10 +199,12 @@
     this.ui.shop.classList.add("hidden");
     this.ui.results.classList.add("hidden");
     this.ui.hud.classList.remove("hidden");
-    if (!this.save.tutorialSeen) {
-      this.ui.tutorial.classList.remove("hidden");
-    }
+    if (!this.save.tutorialSeen) this.ui.tutorial.classList.remove("hidden");
     this.updateHud();
+  };
+
+  Game.prototype.emptyPlate = function () {
+    return { base: null, dishId: null, sideId: null, toppings: [], food: null, ready: false, burnt: false };
   };
 
   Game.prototype.updateHud = function () {
@@ -251,16 +217,12 @@
     this.ui.cashText.textContent = "$" + r.cash;
     this.ui.goalText.textContent = "Goal $" + r.goal;
     this.ui.comboText.textContent = r.combo > 1 ? "x" + r.combo : "";
-    const stars = AC.starsForCash(r.cash, r.goal);
-    this.ui.starsText.textContent = String(stars);
+    this.ui.starsText.textContent = String(AC.starsForCash(r.cash, r.goal));
+    this.ui.regionLabel.textContent = this.region.short + " · Tour " + this.save.tour + " · R" + this.save.roundInRegion;
     if (this.ui.chiliHud) {
-      const rush = r.customers.some(function (c) {
-        return c && c.chili && c.leave <= 0;
-      });
+      const rush = r.customers.some(function (c) { return c && c.chili && c.leave <= 0; });
       this.ui.chiliHud.classList.toggle("hot", rush);
     }
-    this.ui.regionLabel.textContent =
-      this.region.short + " · Tour " + this.save.tour + " · R" + this.save.roundInRegion;
   };
 
   Game.prototype.frame = function (now) {
@@ -280,13 +242,16 @@
       r.comboTimer -= dt;
       if (r.comboTimer <= 0) r.combo = 0;
     }
+    if (r.flash > 0) r.flash -= dt;
     r.spawnTimer -= dt;
     if (r.spawnTimer <= 0) {
       this.spawnCustomer();
       r.spawnTimer = AC.spawnInterval(this.save.globalRound, this.save.tour) * (this.qa ? 0.45 : 1);
     }
     this.updateCustomers(dt);
-    this.updateCooking(dt);
+    this.updateSlots(r.cook, dt, this.save.upgrades.cookSpeed);
+    this.updateSlots(r.side, dt, this.save.upgrades.frySpeed);
+    this.updateSlots(r.blend, dt, this.save.upgrades.cookSpeed);
     this.updateFx(dt);
     this.syncAudioLoops();
     this.updateHud();
@@ -294,47 +259,61 @@
   };
 
   Game.prototype.syncAudioLoops = function () {
-    const active = { sizzle: false, fry: false, blend: false };
-    this.round.stations.forEach(function (st) {
-      const busy = st.slots.some(function (s) {
-        return s.item && s.item.state !== "burnt";
-      });
-      if (!busy) return;
-      if (st.kind === "fryer") active.fry = true;
-      else if (st.kind === "blender" || st.kind === "blender2") active.blend = true;
-      else active.sizzle = true;
+    const busy = function (slots) {
+      return slots.some(function (s) { return s.item && s.item.state !== "burnt"; });
+    };
+    AC.audio.syncLoops({
+      sizzle: busy(this.round.cook),
+      fry: busy(this.round.side),
+      blend: busy(this.round.blend),
     });
-    AC.audio.syncLoops(active);
+  };
+
+  Game.prototype.toppingCountForRound = function () {
+    const n = this.save.globalRound + (this.save.tour - 1) * 2;
+    if (n <= 1) return Math.random() < 0.55 ? 0 : 1;
+    if (n <= 3) return 1 + ((Math.random() * 2) | 0);
+    if (n <= 6) return 2 + ((Math.random() * 2) | 0);
+    return Math.min(6, 3 + ((Math.random() * 4) | 0));
+  };
+
+  Game.prototype.makeOrderItem = function () {
+    const foods = this.unlockedFoods();
+    const food = pick(foods);
+    const tops = [];
+    if (food.kind === "build") {
+      const pool = this.unlockedToppings().slice();
+      const want = Math.min(pool.length, this.toppingCountForRound());
+      while (tops.length < want && pool.length) {
+        const i = (Math.random() * pool.length) | 0;
+        tops.push(pool.splice(i, 1)[0].id);
+      }
+    }
+    return { id: food.id, food: food, toppings: tops, done: false, sprite: food.sprite };
   };
 
   Game.prototype.spawnCustomer = function () {
     const r = this.round;
-    const slot = r.customers.findIndex(function (c) {
-      return !c;
-    });
+    const slot = r.customers.findIndex(function (c) { return !c; });
     if (slot < 0) return;
-    const foods = this.unlockedFoods();
-    const tour = this.save.tour;
-    const round = this.save.globalRound;
+    const n = this.save.globalRound;
     let count = 1;
-    if (round >= 3 || tour > 1) count = Math.random() < 0.35 + tour * 0.05 ? 2 : 1;
-    if (round >= 8 || tour > 2) count = Math.random() < 0.28 ? 3 : count;
-    if (this.qa && round >= 2) count = Math.max(count, Math.random() < 0.5 ? 2 : 1);
+    if (n >= 2 || this.save.tour > 1) count = Math.random() < 0.4 ? 2 : 1;
+    if (n >= 5 || this.save.tour > 2) count = Math.random() < 0.3 ? 3 : count;
     const needed = [];
-    for (let i = 0; i < count; i++) {
-      const food = pick(foods);
-      needed.push({ id: food.id, icon: food.icon, done: false, food: food });
+    for (let i = 0; i < count; i++) needed.push(this.makeOrderItem());
+    if (n === 1 && this.save.tour === 1 && needed.length === 1 && Math.random() < 0.45) {
+      const side = this.unlockedFoods().find(function (f) { return f.kind === "side"; });
+      if (side) needed.push({ id: side.id, food: side, toppings: [], done: false, sprite: side.sprite });
     }
-    const vip = Math.random() < 0.12 + Math.min(0.1, tour * 0.02);
-    const chili = !vip && Math.random() < 0.1 + Math.min(0.08, round * 0.005);
-    let patience = AC.patienceBase(round, tour, this.save.upgrades.flair);
-    if (vip) patience *= 0.92;
-    if (chili) patience *= 0.7;
-    if (this.qa) patience *= 1.4;
-    const type = pick(AC.CUSTOMERS).id;
+    const vip = Math.random() < 0.12;
+    const chili = !vip && Math.random() < 0.1;
+    let patience = AC.patienceBase(n, this.save.tour, this.save.upgrades.flair);
+    if (chili) patience *= 0.72;
+    if (this.qa) patience *= 1.5;
     r.customers[slot] = {
       id: uid(),
-      type: type,
+      type: pick(AC.CUSTOMERS).id,
       needed: needed,
       patience: patience,
       patienceMax: patience,
@@ -358,10 +337,8 @@
         continue;
       }
       c.patience -= dt;
-      const ratio = c.patience / c.patienceMax;
-      c.mood = ratio < 0.28 ? "impatient" : "wait";
+      c.mood = c.patience / c.patienceMax < 0.28 ? "impatient" : "wait";
       if (c.patience <= 0) {
-        c.mood = "impatient";
         c.leave = 0.45;
         r.missed += 1;
         r.combo = 0;
@@ -371,119 +348,119 @@
     }
   };
 
-  Game.prototype.updateCooking = function (dt) {
+  Game.prototype.updateSlots = function (slots, dt, speed) {
     const self = this;
-    const r = this.round;
-    r.stations.forEach(function (st) {
-      st.slots.forEach(function (slot) {
-        if (!slot.item) return;
-        const item = slot.item;
-        if (item.state === "burnt") return;
-        item.elapsed += dt;
-        if (item.state === "cooking") {
-          item.progress = item.elapsed / item.cookTime;
-          if (item.elapsed >= item.cookTime) {
-            item.state = "ready";
-            item.progress = 1;
-            item.readyFor = 0;
-            AC.audio.sizzleBurst();
-          }
-        } else if (item.state === "ready" || item.state === "warning") {
-          item.readyFor += dt;
-          const warnAt = item.burnTime * 0.62;
-          if (item.readyFor >= warnAt) {
-            item.state = "warning";
-            if (!r.warnBeeped[item.uid]) {
-              r.warnBeeped[item.uid] = true;
-              AC.audio.burnBeep();
-            }
-          }
-          if (item.readyFor >= item.burnTime) {
-            item.state = "burnt";
-            AC.audio.burnBeep();
-            self.popup(195, 400, "Burnt!", "#ffb4a8");
-          }
+    slots.forEach(function (slot) {
+      if (!slot.item || slot.item.state === "burnt") return;
+      const item = slot.item;
+      item.elapsed += dt;
+      if (item.state === "cooking") {
+        item.progress = item.elapsed / item.cookTime;
+        if (item.elapsed >= item.cookTime) {
+          item.state = "ready";
+          item.progress = 1;
+          item.readyFor = 0;
         }
-      });
+      } else {
+        item.readyFor += dt;
+        if (item.readyFor >= item.burnTime * 0.62) item.state = "warning";
+        if (item.readyFor >= item.burnTime) {
+          item.state = "burnt";
+          AC.audio.burnBeep();
+          self.popup(195, 400, "Burnt!", "#ffb4a8");
+        }
+      }
     });
   };
 
   Game.prototype.updateFx = function (dt) {
     const r = this.round;
-    r.popups.forEach(function (p) {
-      p.y -= 28 * dt;
-      p.life -= dt * 0.7;
-    });
-    r.popups = r.popups.filter(function (p) {
-      return p.life > 0;
-    });
+    r.popups.forEach(function (p) { p.y -= 28 * dt; p.life -= dt * 0.7; });
+    r.popups = r.popups.filter(function (p) { return p.life > 0; });
     r.particles.forEach(function (p) {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 40 * dt;
       p.life -= dt;
     });
-    r.particles = r.particles.filter(function (p) {
-      return p.life > 0;
-    });
+    r.particles = r.particles.filter(function (p) { return p.life > 0; });
   };
 
   Game.prototype.popup = function (x, y, text, color, big) {
     this.round.popups.push({ x: x, y: y, text: text, color: color, life: 1, big: !!big });
   };
 
-  Game.prototype.burst = function (x, y, color) {
-    for (let i = 0; i < 10; i++) {
-      this.round.particles.push({
-        x: x,
-        y: y,
-        vx: (Math.random() - 0.5) * 120,
-        vy: -40 - Math.random() * 80,
-        r: 2 + Math.random() * 3,
-        color: color,
-        life: 0.5 + Math.random() * 0.3,
-      });
+  Game.prototype.layout = function () {
+    const r = this.round;
+    const plateN = r ? r.plates.length : 2;
+    const plates = [];
+    for (let i = 0; i < plateN; i++) {
+      plates.push({ i: i, x: 40 + i * 74, y: 292, r: 28 });
     }
+    const cook = [];
+    const cookN = r ? r.cook.length : 2;
+    for (let i = 0; i < cookN; i++) cook.push({ i: i, x: 52 + i * 78, y: 378, r: 28 });
+    const side = [];
+    const sideN = r ? r.side.length : 1;
+    for (let i = 0; i < sideN; i++) side.push({ i: i, x: 52 + i * 78, y: 468, r: 28 });
+    const blend = [];
+    if (r && r.blend.length) blend.push({ i: 0, x: 310, y: 468, r: 28 });
+
+    const buttons = [];
+    const addRow = function (items, y, kind) {
+      items.forEach(function (item, i) {
+        const col = i % 5;
+        const row = Math.floor(i / 5);
+        buttons.push({
+          kind: kind,
+          item: item,
+          x: 10 + col * 76,
+          y: y + row * 52,
+          w: 70,
+          h: 46,
+        });
+      });
+    };
+    if (this.mode === "playing") {
+      const bases = this.region.bases.filter(function (b) {
+        const food = AC.foodById(this.region, b.dish);
+        return food && this.unlockedFoods().some(function (f) { return f.id === food.id; });
+      }, this);
+      const cooks = this.region.cookables.filter(function (c) {
+        return this.unlockedFoods().some(function (f) { return f.id === c.dish; });
+      }, this);
+      const sides = this.region.sides.concat(this.region.foods.filter(function (f) {
+        return f.kind === "side";
+      }).map(function (f) {
+        return { id: f.id, name: f.name, dish: f.id, station: "side" };
+      })).filter(function (s, idx, arr) {
+        return arr.findIndex(function (x) { return x.dish === s.dish; }) === idx &&
+          this.unlockedFoods().some(function (f) { return f.id === s.dish; });
+      }, this);
+      addRow(bases, 528, "base");
+      addRow(cooks, 580, "cook");
+      addRow(sides, 632, "side");
+      addRow(this.unlockedToppings(), 684, "top");
+      this.region.drinks.forEach(function (d) {
+        if (this.unlockedFoods().some(function (f) { return f.id === d.dish; })) {
+          buttons.push({ kind: "drink", item: d, x: 310, y: 528, w: 70, h: 46 });
+        }
+      }, this);
+    }
+    return {
+      customers: [0, 1, 2].map(function (i) { return { i: i, x: 70 + i * 125, y: 176 }; }),
+      plates: plates,
+      cook: cook,
+      side: side,
+      blend: blend,
+      trash: { x: 352, y: 292, r: 24 },
+      buttons: buttons,
+    };
   };
 
-  Game.prototype.layout = function () {
-    const stations = this.round ? this.round.stations : [];
-    const n = Math.max(1, stations.length);
-    const gap = 8;
-    const sw = (W - 24 - gap * (n - 1)) / n;
-    const stationBoxes = stations.map(function (st, i) {
-      return { st: st, x: 12 + i * (sw + gap), y: 348, w: sw, h: 176 };
-    });
-    const foods = this.mode === "playing" ? this.unlockedFoods() : [];
-    const foodBoxes = foods.map(function (food, i) {
-      const cols = Math.min(4, foods.length);
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const bw = 84;
-      const bh = 54;
-      const totalW = cols * bw + (cols - 1) * 8;
-      const x0 = (W - totalW) / 2;
-      return { food: food, x: x0 + col * (bw + 8), y: 670 + row * 58, w: bw, h: bh };
-    });
-    const toppings = foods.filter(function (f) {
-      return f.comboOf && f.topping;
-    });
-    const toppingBoxes = toppings.map(function (food, i) {
-      return { food: food, x: 18 + i * 70, y: 634, w: 62, h: 30 };
-    });
-    return {
-      customers: [0, 1, 2].map(function (i) {
-        return { i: i, x: 70 + i * 125, y: 198, w: 110, h: 160 };
-      }),
-      stations: stationBoxes,
-      plates: [0, 1, 2, 3].map(function (i) {
-        return { i: i, x: 46 + i * 68, y: 552, r: 26 };
-      }),
-      trash: { x: 338, y: 552, r: 28 },
-      foods: foodBoxes,
-      toppings: toppingBoxes,
-      hold: { x: 195, y: 598, r: 26 },
-    };
+  Game.prototype.hit = function (x, y, cx, cy, r) {
+    const dx = x - cx;
+    const dy = y - cy;
+    return dx * dx + dy * dy <= r * r;
   };
 
   Game.prototype.onTap = function (x, y) {
@@ -495,106 +472,100 @@
     }
     AC.audio.tap();
     const L = this.layout();
-
-    if (this.hitCircle(x, y, L.trash.x, L.trash.y, L.trash.r + 6)) {
-      this.trashHeldOrBurnt();
+    if (this.hit(x, y, L.trash.x, L.trash.y, L.trash.r + 4)) {
+      this.trashSelected();
       return;
     }
-
-    for (let i = 0; i < L.toppings.length; i++) {
-      const b = L.toppings[i];
-      if (this.hitRect(x, y, b.x, b.y, b.w, b.h)) {
-        this.applyTopping(b.food);
+    for (let i = 0; i < L.buttons.length; i++) {
+      const b = L.buttons[i];
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+        this.tapButton(b);
         return;
       }
     }
-
-    for (let i = 0; i < L.foods.length; i++) {
-      const b = L.foods[i];
-      if (this.hitRect(x, y, b.x, b.y, b.w, b.h)) {
-        this.startCook(b.food);
-        return;
-      }
-    }
-
-    for (let s = 0; s < L.stations.length; s++) {
-      const box = L.stations[s];
-      if (!this.hitRect(x, y, box.x, box.y, box.w, box.h)) continue;
-      const slotCount = box.st.slots.length;
-      const rel = (x - box.x) / box.w;
-      const idx = Math.min(slotCount - 1, Math.max(0, Math.floor(rel * slotCount)));
-      this.tapSlot(box.st, idx);
-      return;
-    }
-
     for (let i = 0; i < L.plates.length; i++) {
-      const p = L.plates[i];
-      if (this.hitCircle(x, y, p.x, p.y, p.r)) {
-        this.tapPlate(i);
+      if (this.hit(x, y, L.plates[i].x, L.plates[i].y, L.plates[i].r)) {
+        this.round.selected = i;
         return;
       }
     }
-
-    if (this.hitCircle(x, y, L.hold.x, L.hold.y, L.hold.r + 4) && this.round.held) {
-      this.tryCombineOrServeHeld();
-      return;
+    for (let i = 0; i < L.cook.length; i++) {
+      if (this.hit(x, y, L.cook[i].x, L.cook[i].y, L.cook[i].r + 4)) {
+        this.tapCookSlot(this.round.cook, i);
+        return;
+      }
     }
-
+    for (let i = 0; i < L.side.length; i++) {
+      if (this.hit(x, y, L.side[i].x, L.side[i].y, L.side[i].r + 4)) {
+        this.tapCookSlot(this.round.side, i);
+        return;
+      }
+    }
+    for (let i = 0; i < L.blend.length; i++) {
+      if (this.hit(x, y, L.blend[i].x, L.blend[i].y, L.blend[i].r + 4)) {
+        this.tapCookSlot(this.round.blend, i);
+        return;
+      }
+    }
     for (let i = 0; i < L.customers.length; i++) {
       const c = L.customers[i];
-      if (this.hitRect(x, y, c.x - 55, c.y - 90, 110, 180)) {
-        this.tapCustomer(i);
+      if (x >= c.x - 52 && x <= c.x + 52 && y >= c.y - 80 && y <= c.y + 80) {
+        this.serveCustomer(i);
         return;
       }
     }
   };
 
-  Game.prototype.hitRect = function (x, y, rx, ry, w, h) {
-    return x >= rx && x <= rx + w && y >= ry && y <= ry + h;
+  Game.prototype.tapButton = function (b) {
+    if (b.kind === "base") this.placeBase(b.item);
+    else if (b.kind === "cook") {
+      const slots = b.item.station === "side" ? this.round.side : this.round.cook;
+      const speed = b.item.station === "side" ? this.save.upgrades.frySpeed : this.save.upgrades.cookSpeed;
+      this.startCook(b.item, slots, speed);
+    }
+    else if (b.kind === "side") this.startCook(b.item, this.round.side, this.save.upgrades.frySpeed);
+    else if (b.kind === "drink") this.startCook(b.item, this.round.blend, this.save.upgrades.cookSpeed);
+    else if (b.kind === "top") this.addTopping(b.item.id);
   };
 
-  Game.prototype.hitCircle = function (x, y, cx, cy, r) {
-    const dx = x - cx;
-    const dy = y - cy;
-    return dx * dx + dy * dy <= r * r;
-  };
-
-  Game.prototype.findStationFor = function (food) {
-    return this.round.stations.find(function (s) {
-      return s.id === food.station;
-    });
-  };
-
-  Game.prototype.startCook = function (food) {
-    const station = this.findStationFor(food);
-    if (!station) {
-      this.popup(195, 640, "Need a station!", "#ffd166");
+  Game.prototype.placeBase = function (base) {
+    let idx = this.round.selected;
+    if (this.round.plates[idx] && (this.round.plates[idx].base || this.round.plates[idx].dishId || this.round.plates[idx].sideId)) {
+      idx = this.round.plates.findIndex(function (p) { return !p.base && !p.dishId && !p.sideId; });
+    }
+    if (idx < 0) {
+      this.popup(195, 300, "No open plate", "#ffd166");
       return;
     }
-    const slot = station.slots.find(function (s) {
-      return !s.item;
-    });
+    const plate = this.emptyPlate();
+    plate.base = base.id;
+    plate.food = null;
+    this.round.plates[idx] = plate;
+    this.round.selected = idx;
+  };
+
+  Game.prototype.startCook = function (item, slots, speed) {
+    const slot = slots.find(function (s) { return !s.item; });
     if (!slot) {
-      this.popup(195, 400, station.name + " full", "#ffd166");
+      this.popup(195, 400, "Station full", "#ffd166");
       return;
     }
+    const food = AC.foodById(this.region, item.dish);
     slot.item = {
       uid: uid(),
+      source: item,
       food: food,
       state: "cooking",
       elapsed: 0,
-      cookTime: AC.cookTime(food, this.save.upgrades.cookSpeed, this.qa),
+      cookTime: AC.cookTime(food, speed, this.qa),
       burnTime: AC.burnWindow(food, this.save.upgrades.burnGuard, this.qa),
       progress: 0,
       readyFor: 0,
     };
-    if (food.station === "fryer") AC.audio.fryBubble();
-    else if (food.station === "blender" || food.station === "blender2") AC.audio.blenderWhirr();
-    else AC.audio.sizzleBurst();
   };
 
-  Game.prototype.tapSlot = function (station, idx) {
-    const slot = station.slots[idx];
+  Game.prototype.tapCookSlot = function (slots, idx) {
+    const slot = slots[idx];
     if (!slot || !slot.item) return;
     const item = slot.item;
     if (item.state === "cooking") {
@@ -603,164 +574,162 @@
     }
     if (item.state === "burnt") {
       slot.item = null;
-      this.popup(338, 530, "Trashed", "#ddd");
+      this.popup(348, 250, "Trashed", "#ddd");
       return;
     }
-    this.placeOnPlateOrHold(item);
+    this.placeCooked(item);
     slot.item = null;
   };
 
-  Game.prototype.placeOnPlateOrHold = function (item) {
-    const empty = this.round.plates.findIndex(function (p) {
-      return !p;
-    });
-    const plated = { food: item.food, burnt: false, uid: item.uid };
-    if (!this.round.held) this.round.held = plated;
-    else if (empty >= 0) this.round.plates[empty] = plated;
-    else this.round.held = plated;
-  };
-
-  Game.prototype.tapPlate = function (i) {
-    const plate = this.round.plates[i];
-    if (!plate) {
-      if (this.round.held) {
-        this.round.plates[i] = this.round.held;
-        this.round.held = null;
+  Game.prototype.placeCooked = function (item) {
+    const food = item.food;
+    if (food.kind === "side" || food.kind === "drink" || !food.base) {
+      let idx = this.round.selected;
+      const plate = this.round.plates[idx];
+      if (plate && !plate.base && !plate.dishId && !plate.sideId) {
+        plate.sideId = food.kind === "side" ? food.id : null;
+        plate.dishId = food.id;
+        plate.food = food;
+        plate.ready = true;
+        plate.toppings = [];
+        return;
       }
+      idx = this.round.plates.findIndex(function (p) { return !p.base && !p.dishId && !p.sideId; });
+      if (idx >= 0) {
+        this.round.plates[idx] = {
+          base: null,
+          dishId: food.id,
+          sideId: food.kind === "side" ? food.id : null,
+          toppings: [],
+          food: food,
+          ready: true,
+          burnt: false,
+        };
+        this.round.selected = idx;
+        return;
+      }
+      this.round.held = { food: food, toppings: [], dishId: food.id };
       return;
     }
-    if (this.round.held && this.tryCombo(this.round.held, plate)) {
-      this.round.plates[i] = null;
-      return;
-    }
-    const prev = this.round.held;
-    this.round.held = plate;
-    this.round.plates[i] = prev;
-  };
-
-  Game.prototype.tryCombo = function (a, b) {
-    const foods = this.unlockedFoods();
-    const combo = foods.find(function (f) {
-      return f.comboOf && ((f.comboOf === a.food.id && f.topping) || (f.comboOf === b.food.id && f.topping));
+    let idx = this.round.plates.findIndex(function (p) {
+      return p.base === food.base && !p.dishId;
     });
-    if (!combo) return false;
-    const base = a.food.id === combo.comboOf ? a : b.food.id === combo.comboOf ? b : null;
-    if (!base) return false;
-    this.round.held = { food: combo, burnt: false, uid: uid() };
-    AC.audio.unlockSparkle();
-    this.popup(195, 590, combo.name + "!", "#ffe08a", true);
-    return true;
-  };
-
-  Game.prototype.applyTopping = function (comboFood) {
-    if (!this.round.held) {
-      this.popup(195, 600, "Hold the base dish", "#ffe08a");
+    if (idx < 0) {
+      this.popup(195, 300, "Need the matching bun", "#ffd166");
+      this.round.held = { food: food, cookable: true, base: food.base };
       return;
     }
-    if (this.round.held.food.id !== comboFood.comboOf) {
-      this.popup(195, 600, "Needs " + comboFood.comboOf, "#ffd166");
+    const plate = this.round.plates[idx];
+    plate.dishId = food.id;
+    plate.food = this.displayFood(food, plate.toppings);
+    plate.ready = true;
+    this.round.selected = idx;
+  };
+
+  Game.prototype.displayFood = function (food, toppings) {
+    if (food.id === "burger" && toppings.indexOf("cheese") !== -1) {
+      return { id: "burger", name: "Cheeseburger", sprite: "assets/foods/cheeseburger.webp", pay: food.pay, kind: "build" };
+    }
+    if (food.id === "hotdog" && toppings.indexOf("chili") !== -1) {
+      return { id: "hotdog", name: "Chili Dog", sprite: "assets/foods/chilidog.webp", pay: food.pay, kind: "build" };
+    }
+    return food;
+  };
+
+  Game.prototype.addTopping = function (toppingId) {
+    const plate = this.round.plates[this.round.selected];
+    if (!plate || !plate.ready || !plate.dishId) {
+      this.popup(195, 300, "Build the dish first", "#ffd166");
       return;
     }
-    this.round.held = { food: comboFood, burnt: false, uid: uid() };
-    AC.audio.unlockSparkle();
-    this.popup(195, 590, comboFood.name + "!", "#ffe08a", true);
+    const food = AC.foodById(this.region, plate.dishId);
+    if (!food || food.kind !== "build") {
+      this.popup(195, 300, "No toppings on that", "#ffd166");
+      return;
+    }
+    if (plate.toppings.indexOf(toppingId) !== -1) return;
+    plate.toppings.push(toppingId);
+    plate.food = this.displayFood(food, plate.toppings);
   };
 
-  Game.prototype.tryCombineOrServeHeld = function () {
-    if (!this.round.held) return;
-    const match = this.findCustomerFor(this.round.held.food.id);
-    if (match >= 0) this.serveTo(match, this.round.held);
+  Game.prototype.plateMatches = function (plate, need) {
+    if (!plate || !plate.ready) return false;
+    if (plate.dishId !== need.id) return false;
+    if (need.food.kind !== "build") return true;
+    return sameSet(plate.toppings || [], need.toppings || []);
   };
 
-  Game.prototype.tapCustomer = function (index) {
+  Game.prototype.serveCustomer = function (index) {
     const customer = this.round.customers[index];
     if (!customer || customer.leave > 0) return;
-    if (this.round.held) {
-      this.serveTo(index, this.round.held);
+    const plate = this.round.plates[this.round.selected];
+    const held = this.round.held;
+    let source = null;
+    if (plate && plate.ready) source = { plate: plate, dishId: plate.dishId, toppings: plate.toppings || [] };
+    else if (held && held.food) source = { held: held, dishId: held.dishId || held.food.id, toppings: held.toppings || [] };
+    if (!source) {
+      this.popup(70 + index * 125, 140, "Select a plate", "#fff");
       return;
     }
-    const need = customer.needed.find(function (n) {
-      return !n.done;
-    });
-    if (!need) return;
-    const plateIndex = this.round.plates.findIndex(function (p) {
-      return p && p.food.id === need.id;
-    });
-    if (plateIndex >= 0) {
-      const plate = this.round.plates[plateIndex];
-      this.round.plates[plateIndex] = null;
-      this.serveTo(index, plate);
-      return;
-    }
-    this.popup(70 + index * 125, 150, "Need " + need.food.name, "#fff");
-  };
-
-  Game.prototype.findCustomerFor = function (foodId) {
-    return this.round.customers.findIndex(function (c) {
-      return c && c.leave <= 0 && c.needed.some(function (n) { return !n.done && n.id === foodId; });
-    });
-  };
-
-  Game.prototype.serveTo = function (index, dish) {
-    const customer = this.round.customers[index];
-    if (!customer || customer.leave > 0) return;
-    const need = customer.needed.find(function (n) {
-      return !n.done && n.id === dish.food.id;
-    });
+    const need = customer.needed.find(function (n) { return !n.done && n.id === source.dishId; });
     if (!need) {
-      this.popup(70 + index * 125, 150, "Wrong order", "#ffb4a8");
-      AC.audio.fail();
+      this.flashHint("Wrong dish");
+      return;
+    }
+    if (need.food.kind === "build" && !sameSet(source.toppings, need.toppings)) {
+      const missing = need.toppings.filter(function (t) { return source.toppings.indexOf(t) === -1; });
+      const extra = source.toppings.filter(function (t) { return need.toppings.indexOf(t) === -1; });
+      const bits = [];
+      if (missing.length) bits.push("Need " + missing.join(", "));
+      if (extra.length) bits.push("Extra " + extra.join(", "));
+      this.flashHint(bits.join(" · ") || "Toppings don't match");
       return;
     }
     need.done = true;
-    if (this.round.held && this.round.held.uid === dish.uid) this.round.held = null;
-    const pay = AC.dishPay(dish.food, this.save.upgrades.payout, this.save.tour);
+    if (source.plate) this.round.plates[this.round.selected] = this.emptyPlate();
+    if (source.held) this.round.held = null;
+    const pay = AC.dishPay(need.food, need.toppings.length, this.save.upgrades.payout, this.save.tour);
     this.round.combo = Math.min(8, (this.round.combo || 0) + 1);
     this.round.comboTimer = 4.2;
     this.round.maxCombo = Math.max(this.round.maxCombo, this.round.combo);
-    const comboMult = 1 + (this.round.combo - 1) * 0.15;
-    let tip = Math.round(pay * 0.18 * (1 + this.save.upgrades.flair * 0.08) * (customer.patience / customer.patienceMax));
-    if (customer.vip) tip += Math.round(pay * 0.45);
-    if (customer.chili) tip += Math.round(pay * 0.3);
-    const gained = Math.round(pay * comboMult) + tip;
+    const gained = Math.round(pay * (1 + (this.round.combo - 1) * 0.15)) + Math.round(pay * 0.15);
     this.round.cash += gained;
-    this.round.tips += tip;
     this.round.served += 1;
     AC.audio.serveChime();
     AC.audio.cash();
     if (this.round.combo >= 3) AC.audio.comboFanfare(this.round.combo);
-    const cx = 70 + index * 125;
-    this.popup(cx, 150, "+$" + gained, "#ffe08a", true);
-    if (this.round.combo > 1) this.popup(cx, 132, "COMBO x" + this.round.combo, "#7CFFB2");
-    this.burst(cx, 180, customer.vip ? "#ffd166" : "#ff8a65");
+    this.popup(70 + index * 125, 140, "+$" + gained, "#ffe08a", true);
     customer.mood = "happy";
-    const done = customer.needed.every(function (n) {
-      return n.done;
-    });
-    if (done) customer.leave = 0.55;
+    if (customer.needed.every(function (n) { return n.done; })) customer.leave = 0.55;
   };
 
-  Game.prototype.trashHeldOrBurnt = function () {
+  Game.prototype.flashHint = function (text) {
+    this.round.flash = 0.8;
+    this.round.hint = text;
+    this.popup(195, 250, text, "#ffb4a8", true);
+    AC.audio.fail();
+  };
+
+  Game.prototype.trashSelected = function () {
     let trashed = false;
+    const plate = this.round.plates[this.round.selected];
+    if (plate && (plate.base || plate.dishId || plate.sideId)) {
+      this.round.plates[this.round.selected] = this.emptyPlate();
+      trashed = true;
+    }
     if (this.round.held) {
       this.round.held = null;
       trashed = true;
     }
-    this.round.stations.forEach(function (st) {
-      st.slots.forEach(function (slot) {
+    [this.round.cook, this.round.side, this.round.blend].forEach(function (slots) {
+      slots.forEach(function (slot) {
         if (slot.item && slot.item.state === "burnt") {
           slot.item = null;
           trashed = true;
         }
       });
     });
-    this.round.plates.forEach(function (p, i, arr) {
-      if (p && p.burnt) {
-        arr[i] = null;
-        trashed = true;
-      }
-    });
-    if (trashed) this.popup(338, 530, "Trashed", "#ddd");
+    if (trashed) this.popup(348, 250, "Trashed", "#ddd");
   };
 
   Game.prototype.endRound = function () {
@@ -769,12 +738,9 @@
     AC.audio.stopLoops();
     const r = this.round;
     const stars = AC.starsForCash(r.cash, r.goal);
-    const earned = r.cash;
-    this.save.cash += earned;
-    this.save.lifetimeCash += earned;
+    this.save.cash += r.cash;
+    this.save.lifetimeCash += r.cash;
     this.save.roundsCleared += 1;
-    const key = this.save.tour + "-" + this.region.id + "-" + this.save.roundInRegion;
-    this.save.bestStars[key] = Math.max(this.save.bestStars[key] || 0, stars);
     AC.save.persist(this.save);
     this.ui.hud.classList.add("hidden");
     this.ui.results.classList.remove("hidden");
@@ -786,7 +752,7 @@
       img.className = i < stars ? "star-on" : "star-off";
       this.ui.resultsStars.appendChild(img);
     }
-    this.ui.resultsCash.textContent = "+$" + earned;
+    this.ui.resultsCash.textContent = "+$" + r.cash;
     this.ui.resultsGoal.textContent = "Goal $" + r.goal + " · Served " + r.served;
     this.ui.resultsCombo.textContent = "Best combo x" + Math.max(1, r.maxCombo);
     const self = this;
@@ -806,99 +772,68 @@
     const self = this;
     this.ui.shopCash.textContent = "$" + this.save.cash;
     this.ui.shopTitle.textContent = this.region.name + " · Upgrade Shop";
-    const next = this.nextDestinationLabel();
-    this.ui.nextRoundBtn.textContent = next;
-    this.ui.shopContinue.textContent = next;
-
+    this.ui.nextRoundBtn.textContent = this.nextDestinationLabel();
     this.ui.upgradeList.innerHTML = "";
     AC.UPGRADES.forEach(function (up) {
       const level = self.save.upgrades[up.id] | 0;
-      const maxed = level >= up.max + (self.save.tour - 1) * 2;
+      const maxed = level >= up.max;
       const cost = AC.upgradeCost(up, level, self.save.tour);
       const btn = document.createElement("button");
       btn.className = "shop-card";
       btn.type = "button";
       btn.dataset.upgrade = up.id;
-      const upSprite =
-        up.id === "payout" || up.id === "flair"
-          ? AC.PROPS.coin
-          : up.id === "burnGuard"
-            ? AC.PROPS.star
-            : AC.PROPS.chili;
       btn.innerHTML =
-        "<img class='shop-sprite' alt='' src='" +
-        upSprite +
-        "'><span class='shop-copy'><strong>" +
-        up.name +
-        " · Lv " +
-        level +
-        "</strong><em>" +
-        up.blurb +
+        "<img class='shop-sprite' alt='' src='" + up.sprite + "'><span class='shop-copy'><strong>" +
+        up.name + " · " + level + "/" + up.max + "</strong><em>" + up.blurb +
         "</em></span><span class='shop-cost'>" +
-        (maxed
-          ? "MAX"
-          : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
+        (maxed ? "MAX" : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
         "</span>";
       btn.disabled = maxed || self.save.cash < cost;
-      btn.addEventListener("click", function () {
-        self.buyUpgrade(up.id);
-      });
+      btn.addEventListener("click", function () { self.buyUpgrade(up.id); });
       self.ui.upgradeList.appendChild(btn);
     });
 
     this.ui.foodList.innerHTML = "";
-    const unlocked = this.save.unlockedFoods[this.region.id] || [];
-    const unlockables = this.region.foods.filter(function (f) {
-      return !f.start;
+    this.region.toppings.filter(function (t) { return !t.start; }).forEach(function (top) {
+      const have = (self.save.unlockedToppings[self.region.id] || []).indexOf(top.id) !== -1;
+      const cost = AC.unlockCost(top.unlock, self.save.tour);
+      const btn = document.createElement("button");
+      btn.className = "shop-card";
+      btn.type = "button";
+      btn.dataset.topping = top.id;
+      btn.innerHTML =
+        "<span class='shop-badge' style='background:" + top.color + "'>" + top.name.slice(0, 2) +
+        "</span><span class='shop-copy'><strong>" + top.name +
+        "</strong><em>Topping · pays more when ordered</em></span><span class='shop-cost'>" +
+        (have ? "OWNED" : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
+        "</span>";
+      btn.disabled = have || self.save.cash < cost;
+      btn.addEventListener("click", function () { self.unlockTopping(top.id); });
+      self.ui.foodList.appendChild(btn);
     });
-    if (!unlockables.length) {
-      this.region.foods.forEach(function (food) {
-        const card = document.createElement("div");
-        card.className = "shop-card";
-        card.innerHTML =
-          "<img class='shop-sprite' alt='' src='" +
-          food.sprite +
-          "'><span class='shop-copy'><strong>" +
-          food.name +
-          "</strong><em>On the menu</em></span><span class='shop-cost'>READY</span>";
-        self.ui.foodList.appendChild(card);
-      });
-    }
-    unlockables.forEach(function (food) {
-        const have = unlocked.indexOf(food.id) !== -1;
-        const cost = AC.foodUnlockCost(food, self.save.tour);
-        const btn = document.createElement("button");
-        btn.className = "shop-card";
-        btn.type = "button";
-        btn.dataset.food = food.id;
-        btn.innerHTML =
-          "<img class='shop-sprite' alt='' src='" +
-          food.sprite +
-          "'><span class='shop-copy'><strong>" +
-          food.name +
-          "</strong><em>" +
-          (have ? "On the menu · pays more" : "Unlock for this alley") +
-          "</em></span><span class='shop-cost'>" +
-          (have
-            ? "OWNED"
-            : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
-          "</span>";
-        btn.disabled = have || self.save.cash < cost;
-        btn.addEventListener("click", function () {
-          self.unlockFood(food.id);
-        });
-        self.ui.foodList.appendChild(btn);
-      });
+    this.region.foods.filter(function (f) { return !f.start; }).forEach(function (food) {
+      const have = (self.save.unlockedFoods[self.region.id] || []).indexOf(food.id) !== -1;
+      const cost = AC.unlockCost(food.unlock, self.save.tour);
+      const btn = document.createElement("button");
+      btn.className = "shop-card";
+      btn.type = "button";
+      btn.dataset.food = food.id;
+      btn.innerHTML =
+        "<img class='shop-sprite' alt='' src='" + food.sprite + "'><span class='shop-copy'><strong>" +
+        food.name + "</strong><em>Unlock for this alley</em></span><span class='shop-cost'>" +
+        (have ? "OWNED" : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
+        "</span>";
+      btn.disabled = have || self.save.cash < cost;
+      btn.addEventListener("click", function () { self.unlockFood(food.id); });
+      self.ui.foodList.appendChild(btn);
+    });
   };
 
   Game.prototype.buyUpgrade = function (id) {
-    const up = AC.UPGRADES.find(function (u) {
-      return u.id === id;
-    });
+    const up = AC.UPGRADES.find(function (u) { return u.id === id; });
     if (!up) return false;
     const level = this.save.upgrades[id] | 0;
-    const cap = up.max + (this.save.tour - 1) * 2;
-    if (level >= cap) return false;
+    if (level >= up.max) return false;
     const cost = AC.upgradeCost(up, level, this.save.tour);
     if (this.save.cash < cost) return false;
     this.save.cash -= cost;
@@ -909,25 +844,36 @@
     return true;
   };
 
+  Game.prototype.unlockTopping = function (id) {
+    const top = AC.toppingById(this.region, id);
+    if (!top || top.start) return false;
+    const list = this.save.unlockedToppings[this.region.id];
+    if (list.indexOf(id) !== -1) return false;
+    const cost = AC.unlockCost(top.unlock, this.save.tour);
+    if (this.save.cash < cost) return false;
+    this.save.cash -= cost;
+    list.push(id);
+    AC.save.persist(this.save);
+    this.renderShop();
+    return true;
+  };
+
   Game.prototype.unlockFood = function (id) {
     const food = AC.foodById(this.region, id);
     if (!food || food.start) return false;
     const list = this.save.unlockedFoods[this.region.id];
     if (list.indexOf(id) !== -1) return false;
-    const cost = AC.foodUnlockCost(food, this.save.tour);
+    const cost = AC.unlockCost(food.unlock, this.save.tour);
     if (this.save.cash < cost) return false;
     this.save.cash -= cost;
     list.push(id);
     AC.save.persist(this.save);
-    AC.audio.unlockSparkle();
     this.renderShop();
     return true;
   };
 
   Game.prototype.nextDestinationLabel = function () {
-    if (this.save.roundInRegion < AC.roundsPerRegion()) {
-      return "Start Round " + (this.save.roundInRegion + 1);
-    }
+    if (this.save.roundInRegion < AC.roundsPerRegion()) return "Start Round " + (this.save.roundInRegion + 1);
     const nextIndex = this.save.regionIndex + 1;
     if (nextIndex >= 7) return "Start World Tour " + (this.save.tour + 1);
     return "Travel to " + AC.regionByIndex(nextIndex).name;
@@ -955,136 +901,152 @@
     this.startRound();
   };
 
+  Game.prototype.drawSlot = function (ctx, slot, x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (!slot.item) {
+      ctx.strokeStyle = "rgba(255,230,180,0.75)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    const item = slot.item;
+    ART.drawFoodSprite(ctx, item.food, 0, 0, 40, item.state);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = item.state === "burnt" ? "#444" : item.state === "ready" ? "#7CFFB2" : item.state === "warning" ? "#ff9f1c" : "#ffe08a";
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (item.state === "cooking" ? item.progress : 1));
+    ctx.stroke();
+    ctx.fillStyle = "#fff6e8";
+    ctx.font = "bold 9px Trebuchet MS, sans-serif";
+    ctx.textAlign = "center";
+    if (item.state === "ready") ctx.fillText("READY", 0, 36);
+    if (item.state === "warning") ctx.fillText("HOT", 0, 36);
+    if (item.state === "burnt") ctx.fillText("BURNT", 0, 36);
+    ctx.restore();
+  };
+
   Game.prototype.draw = function () {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width / this.dpr, this.canvas.height / this.dpr);
-    ctx.setTransform(
-      this.dpr * this.scale,
-      0,
-      0,
-      this.dpr * this.scale,
-      this.dpr * this.ox,
-      this.dpr * this.oy
-    );
+    ctx.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, this.dpr * this.ox, this.dpr * this.oy);
+
     if (this.mode === "title" || !this.round) {
       ART.drawTitleScene(ctx, W, H, this.t);
       return;
     }
 
     ART.drawBackdrop(ctx, W, H, this.region);
-
     const L = this.layout();
     const r = this.round;
 
     r.customers.forEach(function (c, i) {
       if (!c) return;
       const x = 70 + i * 125;
-      ART.drawCustomer(ctx, c, x, 214, this.t);
-      if (c.leave <= 0) ART.drawOrderBubble(ctx, x, 112, c, c.vip, c.chili);
+      ART.drawCustomer(ctx, c, x, 178, this.t);
+      if (c.leave <= 0) this.drawOrder(ctx, x, 100, c);
     }, this);
 
     ART.drawCounter(ctx);
-    ART.drawCat(ctx, 358, 348, this.t, r.combo);
+    ART.drawCat(ctx, 22, 248, this.t, r.combo);
 
-    L.stations.forEach(function (box) {
-      ART.drawStation(ctx, box.st, box.x, box.y, box.w, box.h, this.t, this.region);
-    }, this);
+    ctx.fillStyle = "rgba(20,12,10,0.42)";
+    ART.roundRect(ctx, 8, 338, 374, 178, 16);
+    ctx.fill();
+    ctx.fillStyle = "#fff6e8";
+    ctx.font = "bold 11px Trebuchet MS, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(this.region.cookName, 16, 354);
+    ctx.fillText(this.region.sideName, 16, 444);
 
     L.plates.forEach(function (p) {
-      ART.drawPlate(ctx, r.plates[p.i], p.x, p.y, this.t);
+      ART.drawAssembledPlate(ctx, r.plates[p.i], p.x, p.y, r.selected === p.i, this.region);
     }, this);
+    ART.drawTrash(ctx, L.trash.x, L.trash.y, true);
 
-    const burntWaiting = r.stations.some(function (st) {
-      return st.slots.some(function (s) {
-        return s.item && s.item.state === "burnt";
-      });
-    });
-    ART.drawTrash(ctx, L.trash.x, L.trash.y, burntWaiting || (r.held && r.held.burnt));
+    L.cook.forEach(function (s) { this.drawSlot(ctx, r.cook[s.i], s.x, s.y); }, this);
+    L.side.forEach(function (s) { this.drawSlot(ctx, r.side[s.i], s.x, s.y); }, this);
+    L.blend.forEach(function (s) { this.drawSlot(ctx, r.blend[s.i], s.x, s.y); }, this);
 
-    ctx.fillStyle = "rgba(255,255,255,0.1)";
-    ART.roundRect(ctx, 150, 580, 90, 38, 12);
-    ctx.fill();
-    if (r.held) ART.drawFoodSprite(ctx, r.held.food, 195, 598, 36, r.held.burnt ? "burnt" : "ready");
-    else {
-      ctx.fillStyle = "rgba(255,255,255,0.55)";
-      ctx.font = "bold 10px Trebuchet MS, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("HANDS", 195, 603);
-    }
-
-    L.toppings.forEach(function (b) {
-      ctx.fillStyle = "rgba(80, 40, 20, 0.7)";
+    L.buttons.forEach(function (b) {
+      ctx.fillStyle = b.kind === "top" ? (b.item.color || "#3a2a22") : "rgba(20,12,10,0.72)";
       ART.roundRect(ctx, b.x, b.y, b.w, b.h, 10);
       ctx.fill();
-      ART.drawSprite(
-        ctx,
-        b.food.topping === "chili" ? AC.PROPS.chili : b.food.sprite,
-        b.x + 16,
-        b.y + 15,
-        22,
-        22
-      );
-      ctx.fillStyle = "#fff6e8";
-      ctx.font = "bold 9px Trebuchet MS, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(b.food.topping, b.x + 40, b.y + 19);
-    });
+      if (b.kind === "top") {
+        ctx.fillStyle = b.item.color === "#f4efe6" || b.item.color === "#fff6e8" ? "#2a1810" : "#fff";
+        ctx.font = "bold 11px Trebuchet MS, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(b.item.name, b.x + b.w / 2, b.y + 28);
+      } else {
+        const food = AC.foodById(this.region, b.item.dish);
+        if (food) ART.drawFoodSprite(ctx, food, b.x + 18, b.y + 23, 26, "ready");
+        ctx.fillStyle = "#fff6e8";
+        ctx.font = "bold 9px Trebuchet MS, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(b.item.name.replace("Burger Bun", "Bun").replace("Hot Dog Bun", "Dog Bun").replace("Raw ", ""), b.x + 32, b.y + 28);
+      }
+    }, this);
 
-    L.foods.forEach(function (b) {
-      ctx.fillStyle = "rgba(20,12,10,0.62)";
-      ART.roundRect(ctx, b.x, b.y, b.w, b.h, 12);
-      ctx.fill();
-      ART.gloss(ctx, b.x, b.y, b.w, b.h, 12);
-      ART.drawFoodSprite(ctx, b.food, b.x + b.w / 2, b.y + 22, 32, "ready");
-      ctx.fillStyle = "#fff6e8";
-      ctx.font = "bold 10px Trebuchet MS, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(b.food.name, b.x + b.w / 2, b.y + 46);
-    });
+    if (r.flash > 0) {
+      ctx.fillStyle = "rgba(180, 30, 30, " + Math.min(0.28, r.flash) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
 
-    r.particles.forEach(function (p) {
-      ART.drawParticle(ctx, p);
-    });
-    r.popups.forEach(function (p) {
-      ART.drawPopup(ctx, p);
-    });
+    r.popups.forEach(function (p) { ART.drawPopup(ctx, p); });
+  };
+
+  Game.prototype.drawOrder = function (ctx, x, y, customer) {
+    const items = customer.needed;
+    const w = Math.max(54, 16 + items.length * 46);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = customer.vip ? "#ffe7a3" : "#fffaf2";
+    ART.roundRect(ctx, -w / 2, -28, w, 58, 16);
+    ctx.fill();
+    items.forEach(function (item, i) {
+      const ix = -((items.length - 1) * 46) / 2 + i * 46;
+      ART.drawSprite(ctx, item.sprite, ix, -8, 28, 28, { alpha: item.done ? 0.28 : 1 });
+      (item.toppings || []).forEach(function (id, ti) {
+        const top = AC.toppingById(this.region, id);
+        if (top) ART.drawToppingBadge(ctx, top, ix - 10 + ti * 8, 12, 5);
+      }, this);
+    }, this);
+    if (customer.vip) ART.drawSprite(ctx, AC.PROPS.star, w / 2 - 8, -22, 16, 16);
+    if (customer.chili) ART.drawSprite(ctx, AC.PROPS.chili, -w / 2 + 8, -22, 16, 16);
+    ctx.restore();
   };
 
   Game.prototype.debug = function () {
     const self = this;
     return {
       getState: function () {
-        return {
-          mode: self.mode,
-          save: AC.save.clone(self.save),
-          region: self.region.id,
-          round: self.round
-            ? {
-                timeLeft: self.round.timeLeft,
-                cash: self.round.cash,
-                goal: self.round.goal,
-                combo: self.round.combo,
-                served: self.round.served,
-                customers: self.round.customers,
-                stations: self.round.stations,
-                plates: self.round.plates,
-                held: self.round.held,
-              }
-            : null,
-        };
+        return { mode: self.mode, save: AC.save.clone(self.save), region: self.region.id, round: self.round };
       },
-      startRound: function () {
-        self.startRound();
+      forceOrder: function (dishId, toppings) {
+        self.spawnCustomer();
+        const c = self.round.customers.find(function (x) { return x; });
+        const food = AC.foodById(self.region, dishId);
+        c.needed = [{ id: food.id, food: food, toppings: toppings || [], done: false, sprite: food.sprite }];
+        c.patience = 40;
+        c.patienceMax = 40;
+        return c;
       },
-      cook: function (foodId) {
-        const food = AC.foodById(self.region, foodId) || self.unlockedFoods()[0];
-        self.startCook(food);
+      placeBase: function (id) {
+        const base = self.region.bases.find(function (b) { return b.id === id; }) || self.region.bases[0];
+        self.placeBase(base);
+      },
+      cook: function (id) {
+        const item = self.region.cookables.find(function (c) { return c.id === id; }) || self.region.sides[0];
+        const slots = item.station === "side" ? self.round.side : self.round.cook;
+        self.startCook(item, slots, self.save.upgrades.cookSpeed);
       },
       finishCooking: function () {
-        if (!self.round) return;
-        self.round.stations.forEach(function (st) {
-          st.slots.forEach(function (slot) {
+        [self.round.cook, self.round.side, self.round.blend].forEach(function (slots) {
+          slots.forEach(function (slot) {
             if (slot.item && slot.item.state === "cooking") {
               slot.item.elapsed = slot.item.cookTime;
               slot.item.state = "ready";
@@ -1094,97 +1056,32 @@
           });
         });
       },
-      burnReady: function () {
-        if (!self.round) return;
-        self.round.stations.forEach(function (st) {
-          st.slots.forEach(function (slot) {
-            if (slot.item && (slot.item.state === "ready" || slot.item.state === "warning" || slot.item.state === "cooking")) {
-              slot.item.state = "burnt";
-            }
-          });
-        });
+      takeReady: function (which) {
+        const slots = which === "side" ? self.round.side : self.round.cook;
+        const idx = slots.findIndex(function (s) { return s.item && (s.item.state === "ready" || s.item.state === "warning"); });
+        if (idx >= 0) self.tapCookSlot(slots, idx);
       },
-      pickupFirstReady: function () {
-        if (!self.round) return false;
-        for (let i = 0; i < self.round.stations.length; i++) {
-          const st = self.round.stations[i];
-          for (let j = 0; j < st.slots.length; j++) {
-            const item = st.slots[j].item;
-            if (item && (item.state === "ready" || item.state === "warning")) {
-              self.placeOnPlateOrHold(item);
-              st.slots[j].item = null;
-              return true;
-            }
-          }
-        }
-        return false;
+      addTopping: function (id) { self.addTopping(id); },
+      serveFirst: function () {
+        const idx = self.round.customers.findIndex(function (c) { return c && c.leave <= 0; });
+        if (idx >= 0) self.serveCustomer(idx);
       },
-      serveMatching: function () {
-        if (!self.round) return false;
-        if (!self.round.held) self.debug().pickupFirstReady();
-        if (!self.round.held) return false;
-        const idx = self.findCustomerFor(self.round.held.food.id);
-        if (idx < 0) return false;
-        self.serveTo(idx, self.round.held);
-        return true;
-      },
-      trashBurnt: function () {
-        self.trashHeldOrBurnt();
-      },
-      spawnNow: function () {
-        self.spawnCustomer();
-      },
-      forceCustomer: function (foodId) {
-        self.spawnCustomer();
-        const c = self.round.customers.find(function (x) {
-          return x;
-        });
-        if (!c) return;
-        const food = AC.foodById(self.region, foodId) || self.unlockedFoods()[0];
-        c.needed = [{ id: food.id, icon: food.icon, done: false, food: food }];
-        c.patience = 30;
-        c.patienceMax = 30;
-      },
+      selectPlate: function (i) { self.round.selected = i; },
       addCash: function (n) {
         if (self.round) self.round.cash += n;
-        else {
-          self.save.cash += n;
-          AC.save.persist(self.save);
-        }
+        self.save.cash += n;
+        AC.save.persist(self.save);
       },
-      endRound: function () {
-        if (self.round) self.round.timeLeft = 0;
-        self.endRound();
-      },
-      openShop: function () {
-        self.openShop();
-      },
-      buyUpgrade: function (id) {
-        return self.buyUpgrade(id);
-      },
-      unlockFood: function (id) {
-        return self.unlockFood(id);
-      },
-      leaveShop: function () {
-        self.leaveShop();
-      },
+      endRound: function () { self.endRound(); },
+      openShop: function () { self.openShop(); },
+      buyUpgrade: function (id) { return self.buyUpgrade(id); },
       giveShopCash: function (n) {
         self.save.cash += n;
         AC.save.persist(self.save);
         if (self.mode === "shop") self.renderShop();
       },
-      scaling: function () {
-        return {
-          duration1: AC.roundDuration(1, false),
-          duration12: AC.roundDuration(12, false),
-          goal1: AC.cashGoal(1, 1, 0),
-          goalTour2: AC.cashGoal(15, 2, 0),
-          spawn1: AC.spawnInterval(1, 1),
-          spawnTour3: AC.spawnInterval(20, 3),
-          roundsPerRegion: AC.roundsPerRegion(),
-          regionCount: AC.REGIONS.length,
-        };
-      },
+      leaveShop: function () { self.leaveShop(); },
+      unlockTopping: function (id) { return self.unlockTopping(id); },
     };
   };
 
