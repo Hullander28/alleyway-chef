@@ -98,41 +98,48 @@
 
   function drawCustomer(ctx, customer, x, y, t) {
     const age = customer.age || 0;
-    const enter = clamp(age / 0.28, 0, 1);
-    const bounce = enter < 1 ? 0.72 + enter * 0.38 : 1;
-    const squash = customer.mood === "happy" ? 1.08 : customer.mood === "impatient" ? 0.96 : 1;
-    const idle = Math.sin(t * 3 + x) * 3;
-    const jump = customer.mood === "happy" ? Math.abs(Math.sin(t * 10)) * 10 : 0;
-    const wobble = customer.mood === "impatient" ? Math.sin(t * 16) * 0.06 : 0;
-    const h = 148;
-    const w = 118;
+    const enter = clamp(age / 0.42, 0, 1);
+    const leaving = customer.leave > 0;
+    const side = (customer.slot || 0) === 2 ? 1 : -1;
+    const walk = (1 - enter) * 70 * side + (leaving ? (1 - clamp(customer.leave / 0.45, 0, 1)) * 54 * side : 0);
+    const stride = enter < 1 || leaving ? Math.sin(age * 16) * 5 : Math.sin(t * 2.6 + x) * 2;
+    const bounce = enter < 1 ? 0.86 + enter * 0.14 : 1;
+    const squash = customer.mood === "happy" ? 1.06 : customer.mood === "impatient" ? 0.97 : 1;
+    const jump = customer.mood === "happy" ? Math.abs(Math.sin(t * 10)) * 8 : 0;
+    const wobble = customer.mood === "impatient" ? Math.sin(t * 16) * 0.05 : 0;
+    const h = 168;
+    const w = 128;
     ctx.save();
-    ctx.translate(x, y + idle - jump);
+    ctx.beginPath();
+    ctx.rect(0, 70, 390, 186);
+    ctx.clip();
+    ctx.translate(x + walk, y + stride - jump);
     ctx.rotate(wobble);
     ctx.scale(bounce * squash, bounce / squash);
-    ctx.globalAlpha = customer.leave > 0 ? clamp(customer.leave / 0.45, 0, 1) : 1;
-    drawSprite(ctx, customerSprite(customer.type), 0, 0, w, h);
+    ctx.globalAlpha = leaving ? clamp(customer.leave / 0.45, 0, 1) : 1;
+    drawSprite(ctx, customerSprite(customer.type), 0, 10, 118, 154);
     ctx.restore();
 
     if (customer.mood === "impatient" && customer.leave <= 0) {
-      drawSteamPuff(ctx, x + 42, y - 58, t);
+      drawSteamPuff(ctx, x + 42, y - 62, t);
     }
+  }
 
-    if (typeof customer.patience === "number" && customer.leave <= 0) {
-      const ratio = customer.patience / customer.patienceMax;
-      ctx.fillStyle = "rgba(0,0,0,0.4)";
-      roundRect(ctx, x - 28, y + 78, 56, 7, 3);
-      ctx.fill();
-      fillRound(
-        ctx,
-        x - 28,
-        y + 78,
-        56 * clamp(ratio, 0, 1),
-        7,
-        3,
-        ratio > 0.45 ? "#6ee7a8" : ratio > 0.22 ? "#ffd166" : "#ff5d5d"
-      );
-    }
+  function drawPatience(ctx, customer, x) {
+    if (!customer || typeof customer.patience !== "number" || customer.leave > 0) return;
+    const ratio = customer.patience / customer.patienceMax;
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    roundRect(ctx, x - 28, 258, 56, 7, 3);
+    ctx.fill();
+    fillRound(
+      ctx,
+      x - 28,
+      258,
+      56 * clamp(ratio, 0, 1),
+      7,
+      3,
+      ratio > 0.45 ? "#6ee7a8" : ratio > 0.22 ? "#ffd166" : "#ff5d5d"
+    );
   }
 
   function drawSteamPuff(ctx, x, y, t) {
@@ -172,23 +179,105 @@
     ctx.restore();
   }
 
-  function drawCounter(ctx) {
-    const wood = ctx.createLinearGradient(0, 292, 0, 352);
-    wood.addColorStop(0, "#c9843a");
-    wood.addColorStop(0.45, "#8a4e22");
-    wood.addColorStop(1, "#5a3014");
-    fillRound(ctx, 8, 292, 374, 62, 16, wood);
-    gloss(ctx, 8, 292, 374, 62, 16);
-    ctx.fillStyle = "rgba(255, 220, 150, 0.28)";
-    ctx.fillRect(8, 308, 374, 6);
-    ctx.strokeStyle = "rgba(60, 28, 10, 0.35)";
+  function kitchenPalette(regionId) {
+    const palettes = {
+      american: { bar0: "#e0b06a", bar1: "#8a5428", trim: "#d5dde6", tile: "#8e99a6", steel0: "#e7edf2", steel1: "#8b97a4" },
+      mexican: { bar0: "#e2a45c", bar1: "#8d451c", trim: "#e07a3a", tile: "#c46238", steel0: "#f0e2d2", steel1: "#a78468" },
+      smoothie: { bar0: "#f0c27a", bar1: "#b56a38", trim: "#f4d7a8", tile: "#e7b56a", steel0: "#fff6ea", steel1: "#d7b48a" },
+      veggie: { bar0: "#d7b06a", bar1: "#6d7a38", trim: "#c5d6a0", tile: "#8aa86a", steel0: "#eef3e4", steel1: "#9aaa84" },
+      tokyo: { bar0: "#d8a066", bar1: "#6a3a28", trim: "#e8c98a", tile: "#c4a06a", steel0: "#f3ebe2", steel1: "#8d7a6c" },
+      italian: { bar0: "#d9a066", bar1: "#7a3a28", trim: "#c46a4a", tile: "#a24a38", steel0: "#f2ebe4", steel1: "#9a8478" },
+      bbq: { bar0: "#c99258", bar1: "#6a3c22", trim: "#c4b49a", tile: "#8a6a4a", steel0: "#ece4da", steel1: "#8a7a6c" },
+    };
+    return palettes[regionId] || palettes.american;
+  }
+
+  function drawKitchen(ctx, region, layout, t) {
+    const pal = kitchenPalette(region && region.id);
+    ctx.save();
+
+    const steel = ctx.createLinearGradient(0, 268, 0, 844);
+    steel.addColorStop(0, pal.steel0);
+    steel.addColorStop(0.18, pal.steel1);
+    steel.addColorStop(1, "#2a3038");
+    ctx.fillStyle = steel;
+    ctx.fillRect(0, 268, 390, 576);
+
+    ctx.fillStyle = pal.tile;
+    ctx.fillRect(0, 276, 390, 22);
+    ctx.fillStyle = "rgba(255,255,255,0.18)";
+    for (let i = 0; i < 13; i++) ctx.fillRect(8 + i * 30, 280, 22, 12);
+    ctx.fillStyle = pal.trim;
+    ctx.fillRect(0, 274, 390, 3);
+
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.fillRect(0, 268, 390, 10);
+    const bar = ctx.createLinearGradient(0, 232, 0, 272);
+    bar.addColorStop(0, pal.bar0);
+    bar.addColorStop(1, pal.bar1);
+    ctx.fillStyle = bar;
+    ctx.fillRect(0, 232, 390, 40);
+    ctx.fillStyle = "rgba(255, 236, 190, 0.38)";
+    ctx.fillRect(0, 234, 390, 5);
+    ctx.fillStyle = "rgba(40, 18, 8, 0.28)";
+    ctx.fillRect(0, 266, 390, 6);
+
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    roundRect(ctx, 10, 286, 300, 48, 12);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
     ctx.lineWidth = 2;
-    for (let i = 0; i < 7; i++) {
+    roundRect(ctx, 10, 286, 300, 48, 12);
+    ctx.stroke();
+
+    const grillCount = layout && layout.cook ? layout.cook.length : 2;
+    const grillW = Math.min(268, 28 + grillCount * 78);
+    fillRound(ctx, 12, 338, grillW, 78, 14, "#5d6772");
+    ctx.fillStyle = "#2c333c";
+    roundRect(ctx, 18, 344, grillW - 12, 58, 10);
+    ctx.fill();
+    ctx.fillStyle = "#d5dde6";
+    for (let i = 0; i < 3; i++) {
       ctx.beginPath();
-      ctx.moveTo(24 + i * 52, 318);
-      ctx.lineTo(40 + i * 52, 346);
-      ctx.stroke();
+      ctx.arc(28 + i * 16, 408, 4, 0, Math.PI * 2);
+      ctx.fill();
     }
+
+    const sideCount = layout && layout.side ? layout.side.length : 1;
+    const fryW = Math.min(250, 24 + sideCount * 78);
+    fillRound(ctx, 12, 432, fryW, 78, 14, "#6a7380");
+    ctx.fillStyle = "#3a424c";
+    roundRect(ctx, 18, 438, fryW - 12, 56, 10);
+    ctx.fill();
+    ctx.fillStyle = "#e7edf2";
+    ctx.beginPath();
+    ctx.arc(28, 500, 4, 0, Math.PI * 2);
+    ctx.arc(44, 500, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    fillRound(ctx, 268, 338, 110, 128, 16, "#c5ced8");
+    ctx.fillStyle = "#8e99a6";
+    roundRect(ctx, 278, 438, 90, 18, 8);
+    ctx.fill();
+    ctx.fillStyle = "#eef3f7";
+    roundRect(ctx, 292, 352, 62, 28, 8);
+    ctx.fill();
+    ctx.fillStyle = "#6d7884";
+    ctx.fillRect(318, 378, 10, 36);
+    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    ctx.fillRect(296, 356, 24, 6);
+    if (t) {
+      ctx.fillStyle = "rgba(255,255,255,0.0)";
+    }
+
+    fillRound(ctx, 8, 514, 374, 322, 18, "rgba(18, 24, 30, 0.55)");
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(16, 518, 358, 4);
+    ctx.restore();
+  }
+
+  function drawCounter(ctx) {
+    drawKitchen(ctx, { id: "american" }, null, 0);
   }
 
   function drawStation(ctx, station, x, y, w, h, t) {
@@ -320,13 +409,17 @@
   function drawTrash(ctx, x, y, hot) {
     ctx.save();
     ctx.translate(x, y);
-    fillRound(ctx, -20, -10, 40, 36, 8, hot ? "#8a3030" : "#3a3f4a");
-    ctx.fillStyle = "#cfd6e0";
-    ctx.fillRect(-16, -16, 32, 7);
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 10px Trebuchet MS, sans-serif";
+    fillRound(ctx, -22, -16, 44, 42, 8, hot ? "#9aa3ad" : "#7d8792");
+    ctx.fillStyle = "#d5dde6";
+    roundRect(ctx, -18, -20, 36, 10, 4);
+    ctx.fill();
+    ctx.fillStyle = "#2c333c";
+    roundRect(ctx, -14, -8, 28, 22, 4);
+    ctx.fill();
+    ctx.fillStyle = "#fff6e8";
+    ctx.font = "bold 8px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("TRASH", 0, 12);
+    ctx.fillText("TRASH", 0, 22);
     ctx.restore();
   }
 
@@ -598,7 +691,9 @@
     drawBackdrop: drawBackdrop,
     drawTitleScene: drawTitleScene,
     drawCustomer: drawCustomer,
+    drawPatience: drawPatience,
     drawOrderBubble: drawOrderBubble,
+    drawKitchen: drawKitchen,
     drawCounter: drawCounter,
     drawStation: drawStation,
     drawFoodSprite: drawFoodSprite,
