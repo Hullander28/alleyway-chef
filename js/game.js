@@ -477,12 +477,12 @@
     }
     const side = [];
     const sideN = r ? r.side.length : 1;
-    const sideSize = sideN === 1 ? 64 : sideN === 2 ? 56 : 48;
+    const sideSize = sideN === 1 ? 92 : sideN === 2 ? 74 : 62;
     for (let i = 0; i < sideN; i++) {
       side.push({
         i: i,
         x: 22 + ((236 - 22) * (i + 0.5)) / sideN,
-        y: 528,
+        y: 568,
         r: Math.max(28, sideSize * 0.62),
         size: sideSize,
       });
@@ -491,10 +491,10 @@
     const drinks = [];
     const drinkN = r ? r.drinks.length : 1;
     const drinkSlots = drinkN === 1
-      ? [{ x: 323, y: 478, r: 38, size: 68 }]
+      ? [{ x: 323, y: 530, r: 40, size: 72 }]
       : drinkN === 2
-        ? [{ x: 300, y: 468, r: 32, size: 56 }, { x: 348, y: 468, r: 32, size: 56 }]
-        : [{ x: 298, y: 430, r: 28, size: 50 }, { x: 348, y: 430, r: 28, size: 50 }, { x: 323, y: 520, r: 28, size: 50 }];
+        ? [{ x: 300, y: 520, r: 32, size: 58 }, { x: 348, y: 520, r: 32, size: 58 }]
+        : [{ x: 298, y: 470, r: 28, size: 52 }, { x: 348, y: 470, r: 28, size: 52 }, { x: 323, y: 560, r: 28, size: 52 }];
     for (let i = 0; i < drinkN; i++) {
       drinks.push({ i: i, x: drinkSlots[i].x, y: drinkSlots[i].y, r: drinkSlots[i].r, size: drinkSlots[i].size });
     }
@@ -542,7 +542,7 @@
           kind: entry.kind,
           item: entry.item,
           x: startX + i * slotW,
-          y: 748,
+          y: 724,
           w: slotW,
           h: 72,
         });
@@ -1419,9 +1419,9 @@
     ctx.strokeText(this.region.cookName, 18, 340);
     ctx.fillStyle = "#fff6e8";
     ctx.fillText(this.region.cookName, 18, 340);
-    ctx.strokeText(this.region.sideName, 18, 466);
+    ctx.strokeText(this.region.sideName, 18, 462);
     ctx.fillStyle = "#2a2118";
-    ctx.fillText(this.region.sideName, 18, 466);
+    ctx.fillText(this.region.sideName, 18, 462);
 
     const shake = r.plateShake > 0 ? Math.sin(this.t * 40) * 4 : 0;
     L.plates.forEach(function (p) {
@@ -1474,10 +1474,6 @@
       }
       if (food) ART.drawFoodSprite(ctx, food, d.x, d.y, d.size || 64, "ready");
       ctx.restore();
-      ctx.fillStyle = "#fff6e8";
-      ctx.font = "bold 10px Trebuchet MS, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(cup && cup.ready ? (this.region.drinkName || "Drink") : "Refill", d.x, d.y + (d.size || 64) * 0.52);
     }, this);
 
     r.coins.forEach(function (pile, i) {
