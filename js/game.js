@@ -456,6 +456,17 @@
     }
   };
 
+  function fryerTrayY(sides) {
+    const s = sides[0].size;
+    const bh = s * 1.28;
+    let maxY = -Infinity;
+    sides.forEach(function (slot) {
+      maxY = Math.max(maxY, slot.y + 8 + bh * 0.38);
+    });
+    const oilBottom = maxY + 4;
+    return oilBottom + 16;
+  }
+
   Game.prototype.layout = function () {
     const r = this.round;
     const plateN = r ? r.plates.length : 2;
@@ -465,7 +476,7 @@
     }
     const cook = [];
     const cookN = r ? r.cook.length : 2;
-    const cookSize = cookN <= 2 ? 54 : 48;
+    const cookSize = 54;
     if (cookN <= 2) {
       for (let i = 0; i < cookN; i++) {
         cook.push({
@@ -478,27 +489,34 @@
       }
     } else {
       const spots = cookN === 3
-        ? [{ x: 78, y: 362 }, { x: 158, y: 362 }, { x: 118, y: 424 }]
-        : [{ x: 78, y: 362 }, { x: 158, y: 362 }, { x: 78, y: 424 }, { x: 158, y: 424 }];
+        ? [{ x: 74, y: 384 }, { x: 162, y: 384 }, { x: 118, y: 452 }]
+        : [{ x: 74, y: 384 }, { x: 162, y: 384 }, { x: 74, y: 452 }, { x: 162, y: 452 }];
       for (let i = 0; i < cookN; i++) {
-        cook.push({ i: i, x: spots[i].x, y: spots[i].y, r: 28, size: cookSize });
+        cook.push({ i: i, x: spots[i].x, y: spots[i].y, r: 30, size: cookSize });
       }
     }
     const side = [];
     const sideN = r ? r.side.length : 1;
-    const sideSize = sideN === 1 ? 118 : sideN === 2 ? 84 : 60;
+    const sideSize = sideN === 1 ? 118 : sideN === 2 ? 88 : 74;
     const basketW = sideSize * 1.22;
-    const basketSpan = sideN * basketW + (sideN - 1) * 4;
-    const basketStart = 122 - basketSpan / 2 + basketW / 2;
     const stackedGrill = cookN > 2;
-    for (let i = 0; i < sideN; i++) {
-      side.push({
-        i: i,
-        x: basketStart + i * (basketW + 4),
-        y: stackedGrill ? 560 : 528,
-        r: Math.max(32, sideSize * 0.7),
-        size: sideSize,
-      });
+    if (sideN === 3) {
+      const rowY = stackedGrill ? 548 : 536;
+      side.push({ i: 0, x: 72, y: rowY, r: 48, size: sideSize });
+      side.push({ i: 1, x: 172, y: rowY, r: 48, size: sideSize });
+      side.push({ i: 2, x: 122, y: rowY + 62, r: 48, size: sideSize });
+    } else {
+      const basketSpan = sideN * basketW + (sideN - 1) * 4;
+      const basketStart = 122 - basketSpan / 2 + basketW / 2;
+      for (let i = 0; i < sideN; i++) {
+        side.push({
+          i: i,
+          x: basketStart + i * (basketW + 4),
+          y: sideN === 1 ? 528 : (stackedGrill ? 578 : 548),
+          r: Math.max(32, sideSize * 0.7),
+          size: sideSize,
+        });
+      }
     }
     const blend = [];
     const drinks = [];
@@ -555,7 +573,7 @@
           kind: entry.kind,
           item: entry.item,
           x: startX + i * slotW,
-          y: stackedGrill ? 716 : 684,
+          y: sideN === 1 && !stackedGrill ? 684 : Math.min(756, Math.max(684, fryerTrayY(side) + 50)),
           w: slotW,
           h: 72,
         });
@@ -1424,7 +1442,7 @@
     }, this);
 
     const grillBusy = r.cook.some(function (s) { return s.item && s.item.state !== "burnt"; });
-    ART.drawGrillBed(ctx, 8, 326, 228, L.cook.length > 2 ? 178 : 118, grillBusy, this.t);
+    ART.drawGrillBed(ctx, 8, 326, 228, L.cook.length > 2 ? 186 : 118, grillBusy, this.t);
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "left";
     ctx.lineWidth = 3;
@@ -1432,10 +1450,6 @@
     ctx.strokeText(this.region.cookName, 18, 340);
     ctx.fillStyle = "#fff6e8";
     ctx.fillText(this.region.cookName, 18, 340);
-    ctx.strokeText(this.region.sideName, 28, L.cook.length > 2 ? 508 : 470);
-    ctx.fillStyle = "#2a2118";
-    ctx.fillText(this.region.sideName, 28, L.cook.length > 2 ? 508 : 470);
-
     const shake = r.plateShake > 0 ? Math.sin(this.t * 40) * 4 : 0;
     L.plates.forEach(function (p) {
       const plate = r.plates[p.i];

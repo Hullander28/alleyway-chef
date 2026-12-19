@@ -231,38 +231,36 @@
     ctx.stroke();
 
     const stacked = layout && layout.cook && layout.cook.length > 2;
-    const grillH = stacked ? 178 : 118;
+    const grillH = stacked ? 186 : 118;
     fillRound(ctx, 8, 326, 228, grillH, 16, "#5d6772");
     ctx.fillStyle = "#241c18";
     roundRect(ctx, 14, 332, 216, grillH - 14, 12);
     ctx.fill();
-    drawSprite(ctx, "assets/foods/station_grill.webp", 122, 326 + grillH / 2 + 4, 220, grillH - 8);
+    if (stacked) {
+      drawSprite(ctx, "assets/foods/station_grill.webp", 122, 420, 224, 228);
+    } else {
+      drawSprite(ctx, "assets/foods/station_grill.webp", 122, 326 + grillH / 2 + 4, 220, grillH - 8);
+    }
 
-    const sides = layout && layout.side ? layout.side : [{ size: 120, x: 122, y: 530 }];
-    const basketW = (sides[0].size || 120) * 1.22;
-    const basketH = (sides[0].size || 120) * 1.28;
-    const oilW = Math.min(224, sides.length * basketW + (sides.length + 1) * 6);
-    const oilH = basketH * 1.02;
-    const oilX = 122 - oilW / 2;
-    const oilY = (sides[0].y || 530) - oilH * 0.42;
-    const fryerY = oilY - 16;
-    const fryerW = Math.max(150, oilW + 28);
+    const oilBox = fryerOilBox(layout);
+    const fryerY = oilBox.y - 16;
+    const fryerW = Math.max(150, oilBox.w + 28);
     const fryerX = 122 - fryerW / 2;
-    fillRound(ctx, fryerX, fryerY, fryerW, oilH + 36, 16, "#9aa4b0");
+    fillRound(ctx, fryerX, fryerY, fryerW, oilBox.h + 36, 16, "#9aa4b0");
     ctx.fillStyle = "#d5dde4";
-    roundRect(ctx, fryerX + 6, fryerY + 6, fryerW - 12, oilH + 24, 12);
+    roundRect(ctx, fryerX + 6, fryerY + 6, fryerW - 12, oilBox.h + 24, 12);
     ctx.fill();
     ctx.fillStyle = "#6d7884";
-    roundRect(ctx, fryerX + 12, fryerY + 12, fryerW - 24, oilH + 14, 10);
+    roundRect(ctx, fryerX + 12, fryerY + 12, fryerW - 24, oilBox.h + 14, 10);
     ctx.fill();
-    const oil = ctx.createLinearGradient(0, oilY, 0, oilY + oilH);
+    const oil = ctx.createLinearGradient(0, oilBox.y, 0, oilBox.y + oilBox.h);
     oil.addColorStop(0, "#f6c453");
     oil.addColorStop(1, "#c47a16");
     ctx.fillStyle = oil;
-    roundRect(ctx, oilX, oilY, oilW, oilH, 8);
+    roundRect(ctx, oilBox.x, oilBox.y, oilBox.w, oilBox.h, 8);
     ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.28)";
-    ctx.fillRect(oilX + 8, oilY + 6, Math.min(54, oilW - 16), 4);
+    ctx.fillRect(oilBox.x + 8, oilBox.y + 6, Math.min(54, oilBox.w - 16), 4);
 
     fillRound(ctx, 240, 326, 144, 290, 18, "#c5ced8");
     ctx.fillStyle = "#8e99a6";
@@ -276,9 +274,10 @@
     ctx.fillStyle = "rgba(255,255,255,0.4)";
     ctx.fillRect(276, 348, 32, 8);
 
-    fillRound(ctx, 8, 628, 374, 204, 18, "rgba(18, 24, 30, 0.62)");
+    const trayY = layout && layout.buttons && layout.buttons[0] ? layout.buttons[0].y - 48 : 628;
+    fillRound(ctx, 8, trayY, 374, 204, 18, "rgba(18, 24, 30, 0.62)");
     ctx.fillStyle = "rgba(255,255,255,0.08)";
-    ctx.fillRect(16, 632, 358, 4);
+    ctx.fillRect(16, trayY + 4, 358, 4);
     ctx.restore();
   }
 
@@ -564,9 +563,9 @@
     ctx.translate(x, y);
     const busy = slot.item && slot.item.state !== "burnt";
     if (usesSkillet(region)) {
-      ctx.fillStyle = "rgba(8, 4, 2, 0.55)";
+      ctx.fillStyle = "rgba(8, 4, 2, 0.62)";
       ctx.beginPath();
-      ctx.ellipse(1, s * 0.3, s * 0.5, s * 0.14, 0, 0, Math.PI * 2);
+      ctx.ellipse(1, s * 0.28, s * 0.52, s * 0.16, 0, 0, Math.PI * 2);
       ctx.fill();
       if (busy) {
         ctx.shadowColor = "rgba(255, 120, 40, 0.7)";
@@ -649,14 +648,41 @@
     ctx.restore();
   }
 
+  function fryerOilBox(layout) {
+    const sides = layout && layout.side && layout.side.length ? layout.side : [{ size: 118, x: 122, y: 528 }];
+    const s = sides[0].size || 118;
+    const bw = s * 1.22;
+    const bh = s * 1.28;
+    if (sides.length === 1) {
+      const oilW = Math.min(224, bw + 12);
+      const oilH = bh * 1.02;
+      return { x: 122 - oilW / 2, y: (sides[0].y || 528) - oilH * 0.42, w: oilW, h: oilH };
+    }
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    sides.forEach(function (slot) {
+      minX = Math.min(minX, slot.x - bw * 0.5);
+      maxX = Math.max(maxX, slot.x + bw * 0.5);
+      minY = Math.min(minY, slot.y + 8 - bh * 0.32);
+      maxY = Math.max(maxY, slot.y + 8 + bh * 0.32);
+    });
+    const margin = 4;
+    return {
+      x: minX - margin,
+      y: minY - margin,
+      w: maxX - minX + margin * 2,
+      h: maxY - minY + margin * 2,
+    };
+  }
+
   function drawFryerFront(ctx, frying, t, layout) {
-    const sides = layout && layout.side ? layout.side : [{ size: 120, y: 530 }];
-    const basketW = (sides[0].size || 120) * 1.22;
-    const basketH = (sides[0].size || 120) * 1.28;
-    const oilW = Math.min(224, sides.length * basketW + (sides.length + 1) * 6);
-    const oilH = basketH * 1.02;
-    const oilX = 122 - oilW / 2;
-    const oilY = (sides[0].y || 530) - oilH * 0.42;
+    const oilBox = fryerOilBox(layout);
+    const oilX = oilBox.x;
+    const oilY = oilBox.y;
+    const oilW = oilBox.w;
+    const oilH = oilBox.h;
     const lipY = oilY + oilH - 22;
     ctx.save();
     roundRect(ctx, oilX, lipY, oilW, 22, 7);
