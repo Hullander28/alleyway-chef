@@ -511,7 +511,7 @@
       }
     }
     if (this.tapStation(x, y, L.cook, this.round.cook, 36)) return;
-    if (this.tapStation(x, y, L.side, this.round.side, 38)) return;
+    if (this.tapStation(x, y, L.side, this.round.side, 44)) return;
     for (let i = 0; i < L.blend.length; i++) {
       if (this.hit(x, y, L.blend[i].x, L.blend[i].y, L.blend[i].r + 4)) {
         this.tapCookSlot(this.round.blend, i);

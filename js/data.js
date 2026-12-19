@@ -102,7 +102,7 @@
       foods: [
         dish("burger", "Hamburger", "burger.webp", 14, 4.2, { base: "burgerbun", cookable: "patty", topping: "cheese" }),
         dish("hotdog", "Hot Dog", "hotdog.webp", 12, 3.8, { base: "dogbun", cookable: "dog", topping: "chili", start: false, unlock: 36 }),
-        dish("fries", "Fries", "fries.webp", 11, 3.5, { kind: "side", station: "side", start: false, unlock: 32 }),
+        dish("fries", "Fries", "fries.webp", 11, 3.5, { kind: "side", station: "side" }),
         dish("rings", "Onion Rings", "onion_rings.webp", 12, 3.8, { kind: "side", station: "side", start: false, unlock: 34 }),
         dish("shake", "Milkshake", "milkshake.webp", 12, 1.2, { kind: "drink", station: "blend" }),
       ],
@@ -174,7 +174,7 @@
         dish("mango", "Mango-Pineapple", "smoothie_mango.webp", 15, 3.1, { base: "cup", cookable: "mangoBase" }),
         dish("detox", "Green Detox", "smoothie_green.webp", 14, 3.2, { base: "cup", cookable: "greenBase" }),
         dish("pbbanana", "PB-Banana", "smoothie_pb.webp", 16, 3.2, { base: "cup", cookable: "pbBase" }),
-        dish("acai", "Acai Bowl", "acai_bowl.webp", 18, 3.3, { kind: "side", station: "side", start: false, unlock: 52 }),
+        dish("acai", "Acai Bowl", "acai_bowl.webp", 18, 3.3, { kind: "side", station: "side" }),
         dish("juice", "Juice", "smoothie_mango.webp", 11, 1.2, { kind: "drink", station: "blend" }),
       ],
     },

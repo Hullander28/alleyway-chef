@@ -41,7 +41,7 @@
     save.globalRound = Math.max(1, save.globalRound | 0);
     save.cash = Math.max(0, save.cash | 0);
     save.regionIndex = save.regionIndex % 7;
-    save.version = 3;
+    save.version = 4;
     return save;
   }
 
