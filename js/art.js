@@ -230,39 +230,39 @@
     roundRect(ctx, 10, 286, 300, 48, 12);
     ctx.stroke();
 
-    fillRound(ctx, 8, 326, 250, 118, 16, "#5d6772");
+    fillRound(ctx, 8, 326, 228, 118, 16, "#5d6772");
     ctx.fillStyle = "#241c18";
-    roundRect(ctx, 14, 332, 238, 104, 12);
+    roundRect(ctx, 14, 332, 216, 104, 12);
     ctx.fill();
-    drawSprite(ctx, "assets/foods/grill_wide.webp", 133, 390, 236, 108);
+    drawSprite(ctx, "assets/foods/grill_wide.webp", 122, 390, 214, 108);
 
-    fillRound(ctx, 8, 448, 250, 248, 16, "#9aa4b0");
+    fillRound(ctx, 8, 448, 228, 248, 16, "#9aa4b0");
     ctx.fillStyle = "#d5dde4";
-    roundRect(ctx, 14, 454, 238, 234, 12);
+    roundRect(ctx, 14, 454, 216, 234, 12);
     ctx.fill();
     ctx.fillStyle = "#6d7884";
-    roundRect(ctx, 20, 462, 226, 216, 10);
+    roundRect(ctx, 20, 462, 204, 216, 10);
     ctx.fill();
     const oil = ctx.createLinearGradient(0, 470, 0, 668);
     oil.addColorStop(0, "#f6c453");
     oil.addColorStop(1, "#c47a16");
     ctx.fillStyle = oil;
-    roundRect(ctx, 24, 470, 218, 198, 8);
+    roundRect(ctx, 24, 470, 196, 198, 8);
     ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,0.28)";
     ctx.fillRect(32, 476, 64, 4);
 
-    fillRound(ctx, 262, 326, 122, 370, 18, "#c5ced8");
+    fillRound(ctx, 240, 326, 144, 370, 18, "#c5ced8");
     ctx.fillStyle = "#8e99a6";
-    roundRect(ctx, 274, 668, 98, 18, 8);
+    roundRect(ctx, 254, 668, 116, 18, 8);
     ctx.fill();
     ctx.fillStyle = "#eef3f7";
-    roundRect(ctx, 286, 340, 74, 34, 10);
+    roundRect(ctx, 268, 340, 88, 40, 10);
     ctx.fill();
     ctx.fillStyle = "#6d7884";
-    ctx.fillRect(316, 372, 14, 48);
+    ctx.fillRect(304, 378, 16, 56);
     ctx.fillStyle = "rgba(255,255,255,0.4)";
-    ctx.fillRect(292, 346, 28, 7);
+    ctx.fillRect(276, 348, 32, 8);
 
     fillRound(ctx, 8, 704, 374, 128, 18, "rgba(18, 24, 30, 0.62)");
     ctx.fillStyle = "rgba(255,255,255,0.08)";
@@ -639,17 +639,17 @@
 
   function drawFryerFront(ctx, frying, t) {
     ctx.save();
-    roundRect(ctx, 24, 628, 218, 40, 8);
+    roundRect(ctx, 24, 628, 196, 40, 8);
     ctx.clip();
     const oil = ctx.createLinearGradient(0, 628, 0, 668);
     oil.addColorStop(0, "rgba(246, 196, 83, 0.34)");
     oil.addColorStop(1, "rgba(176, 104, 16, 0.9)");
     ctx.fillStyle = oil;
-    ctx.fillRect(24, 628, 218, 40);
+    ctx.fillRect(24, 628, 196, 40);
     ctx.fillStyle = frying ? "rgba(255, 248, 220, 0.9)" : "rgba(255, 236, 180, 0.45)";
     const bubbles = frying ? 12 : 6;
     for (let i = 0; i < bubbles; i++) {
-      const bx = 34 + ((i * 18 + (t || 0) * 16) % 198);
+      const bx = 34 + ((i * 16 + (t || 0) * 16) % 176);
       const by = 634 + (((t || 0) * 12 + i * 5) % 28);
       ctx.beginPath();
       ctx.arc(bx, by, frying ? 2.2 : 1.5, 0, Math.PI * 2);
@@ -659,13 +659,13 @@
 
     ctx.strokeStyle = "#e7eef4";
     ctx.lineWidth = 3;
-    roundRect(ctx, 20, 462, 226, 216, 10);
+    roundRect(ctx, 20, 462, 204, 216, 10);
     ctx.stroke();
     ctx.strokeStyle = "rgba(255,255,255,0.55)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(28, 466);
-    ctx.lineTo(238, 466);
+    ctx.lineTo(216, 466);
     ctx.stroke();
   }
 

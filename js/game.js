@@ -469,7 +469,7 @@
     for (let i = 0; i < cookN; i++) {
       cook.push({
         i: i,
-        x: 22 + ((236 - 22) * (i + 0.5)) / cookN,
+        x: 18 + ((214 - 18) * (i + 0.5)) / cookN,
         y: 396,
         r: Math.max(28, cookSize * 0.52),
         size: cookSize,
@@ -477,13 +477,13 @@
     }
     const side = [];
     const sideN = r ? r.side.length : 1;
-    const sideSize = sideN === 1 ? 92 : sideN === 2 ? 74 : 62;
+    const sideSize = sideN === 1 ? 102 : sideN === 2 ? 78 : 56;
     for (let i = 0; i < sideN; i++) {
       side.push({
         i: i,
-        x: 22 + ((236 - 22) * (i + 0.5)) / sideN,
-        y: 568,
-        r: Math.max(28, sideSize * 0.62),
+        x: 18 + ((214 - 18) * (i + 0.5)) / sideN,
+        y: 562,
+        r: Math.max(32, sideSize * 0.7),
         size: sideSize,
       });
     }
@@ -491,10 +491,10 @@
     const drinks = [];
     const drinkN = r ? r.drinks.length : 1;
     const drinkSlots = drinkN === 1
-      ? [{ x: 323, y: 530, r: 40, size: 72 }]
+      ? [{ x: 312, y: 530, r: 58, size: 136 }]
       : drinkN === 2
-        ? [{ x: 300, y: 520, r: 32, size: 58 }, { x: 348, y: 520, r: 32, size: 58 }]
-        : [{ x: 298, y: 470, r: 28, size: 52 }, { x: 348, y: 470, r: 28, size: 52 }, { x: 323, y: 560, r: 28, size: 52 }];
+        ? [{ x: 312, y: 455, r: 42, size: 92 }, { x: 312, y: 575, r: 42, size: 92 }]
+        : [{ x: 312, y: 430, r: 34, size: 74 }, { x: 312, y: 530, r: 34, size: 74 }, { x: 312, y: 630, r: 34, size: 74 }];
     for (let i = 0; i < drinkN; i++) {
       drinks.push({ i: i, x: drinkSlots[i].x, y: drinkSlots[i].y, r: drinkSlots[i].r, size: drinkSlots[i].size });
     }
@@ -1411,7 +1411,7 @@
     }, this);
 
     const grillBusy = r.cook.some(function (s) { return s.item && s.item.state !== "burnt"; });
-    ART.drawGrillBed(ctx, 8, 326, 250, 118, grillBusy, this.t);
+    ART.drawGrillBed(ctx, 8, 326, 228, 118, grillBusy, this.t);
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "left";
     ctx.lineWidth = 3;
