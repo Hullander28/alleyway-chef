@@ -482,7 +482,7 @@
       side.push({
         i: i,
         x: 18 + ((214 - 18) * (i + 0.5)) / sideN,
-        y: 562,
+        y: 528,
         r: Math.max(32, sideSize * 0.7),
         size: sideSize,
       });
@@ -491,10 +491,10 @@
     const drinks = [];
     const drinkN = r ? r.drinks.length : 1;
     const drinkSlots = drinkN === 1
-      ? [{ x: 312, y: 530, r: 58, size: 136 }]
+      ? [{ x: 312, y: 500, r: 58, size: 136 }]
       : drinkN === 2
-        ? [{ x: 312, y: 455, r: 42, size: 92 }, { x: 312, y: 575, r: 42, size: 92 }]
-        : [{ x: 312, y: 430, r: 34, size: 74 }, { x: 312, y: 530, r: 34, size: 74 }, { x: 312, y: 630, r: 34, size: 74 }];
+        ? [{ x: 312, y: 430, r: 42, size: 92 }, { x: 312, y: 545, r: 42, size: 92 }]
+        : [{ x: 312, y: 400, r: 32, size: 70 }, { x: 312, y: 490, r: 32, size: 70 }, { x: 312, y: 575, r: 32, size: 70 }];
     for (let i = 0; i < drinkN; i++) {
       drinks.push({ i: i, x: drinkSlots[i].x, y: drinkSlots[i].y, r: drinkSlots[i].r, size: drinkSlots[i].size });
     }
@@ -542,7 +542,7 @@
           kind: entry.kind,
           item: entry.item,
           x: startX + i * slotW,
-          y: 724,
+          y: 648,
           w: slotW,
           h: 72,
         });
