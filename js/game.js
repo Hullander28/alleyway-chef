@@ -204,6 +204,7 @@
       particles: [],
       flash: 0,
       hint: "",
+      plateShake: 0,
     };
     this.spawnCustomer();
     this.spawnCustomer();
@@ -256,6 +257,7 @@
       if (r.comboTimer <= 0) r.combo = 0;
     }
     if (r.flash > 0) r.flash -= dt;
+    if (r.plateShake > 0) r.plateShake -= dt;
     r.spawnTimer -= dt;
     if (r.spawnTimer <= 0) {
       this.spawnCustomer();
@@ -503,23 +505,13 @@
       }
     }
     for (let i = 0; i < L.plates.length; i++) {
-      if (this.hit(x, y, L.plates[i].x, L.plates[i].y, L.plates[i].r)) {
-        this.round.selected = i;
+      if (this.hit(x, y, L.plates[i].x, L.plates[i].y, L.plates[i].r + 6)) {
+        this.tapPlate(i);
         return;
       }
     }
-    for (let i = 0; i < L.cook.length; i++) {
-      if (this.hit(x, y, L.cook[i].x, L.cook[i].y, L.cook[i].r + 4)) {
-        this.tapCookSlot(this.round.cook, i);
-        return;
-      }
-    }
-    for (let i = 0; i < L.side.length; i++) {
-      if (this.hit(x, y, L.side[i].x, L.side[i].y, L.side[i].r + 4)) {
-        this.tapCookSlot(this.round.side, i);
-        return;
-      }
-    }
+    if (this.tapStation(x, y, L.cook, this.round.cook, 36)) return;
+    if (this.tapStation(x, y, L.side, this.round.side, 38)) return;
     for (let i = 0; i < L.blend.length; i++) {
       if (this.hit(x, y, L.blend[i].x, L.blend[i].y, L.blend[i].r + 4)) {
         this.tapCookSlot(this.round.blend, i);
@@ -594,6 +586,35 @@
     };
   };
 
+  Game.prototype.tapStation = function (x, y, layoutSlots, slots, radius) {
+    let best = -1;
+    let bestDist = radius * radius;
+    for (let i = 0; i < layoutSlots.length; i++) {
+      const dx = x - layoutSlots[i].x;
+      const dy = y - layoutSlots[i].y;
+      const dist = dx * dx + dy * dy;
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = i;
+      }
+    }
+    if (best < 0) return false;
+    this.tapCookSlot(slots, best);
+    return true;
+  };
+
+  Game.prototype.tapPlate = function (index) {
+    const plate = this.round.plates[index];
+    this.round.selected = index;
+    if (!plate || !plate.ready) return;
+    const match = this.round.customers.findIndex(function (c) {
+      return c && c.leave <= 0 && c.needed.some(function (n) {
+        return !n.done && this.plateMatches(plate, n);
+      }, this);
+    }, this);
+    if (match >= 0) this.serveCustomer(match);
+  };
+
   Game.prototype.tapCookSlot = function (slots, idx) {
     const slot = slots[idx];
     if (!slot || !slot.item) return;
@@ -604,60 +625,98 @@
     }
     if (item.state === "burnt") {
       slot.item = null;
-      this.popup(348, 250, "Trashed", "#ddd");
+      this.puff(195, slots === this.round.side ? 468 : 378);
+      this.popup(195, 360, "Trashed", "#ddd");
+      AC.audio.fail();
       return;
     }
-    this.placeCooked(item);
-    slot.item = null;
+    if (this.placeCooked(item)) slot.item = null;
+  };
+
+  Game.prototype.platesFull = function () {
+    this.round.plateShake = 0.35;
+    this.popup(195, 300, "Plates full!", "#ffd166", true);
+    AC.audio.fail();
+  };
+
+  Game.prototype.puff = function (x, y) {
+    for (let i = 0; i < 8; i++) {
+      this.round.particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 80,
+        vy: -30 - Math.random() * 50,
+        life: 0.45,
+      });
+    }
+  };
+
+  Game.prototype.emptyPlateIndex = function () {
+    const selected = this.round.selected;
+    const chosen = this.round.plates[selected];
+    if (chosen && !chosen.base && !chosen.dishId && !chosen.sideId) return selected;
+    return this.round.plates.findIndex(function (p) {
+      return !p.base && !p.dishId && !p.sideId;
+    });
+  };
+
+  Game.prototype.customerWants = function (food, toppings) {
+    return this.round.customers.findIndex(function (c) {
+      return c && c.leave <= 0 && c.needed.some(function (n) {
+        return !n.done && n.id === food.id && (food.kind !== "build" || sameSet(n.toppings || [], toppings || []));
+      });
+    });
   };
 
   Game.prototype.placeCooked = function (item) {
     const food = item.food;
+    if (!food) return false;
+
     if (food.kind === "side" || food.kind === "drink" || !food.base) {
-      let idx = this.round.selected;
-      const plate = this.round.plates[idx];
-      if (plate && !plate.base && !plate.dishId && !plate.sideId) {
-        plate.sideId = food.kind === "side" ? food.id : null;
-        plate.dishId = food.id;
-        plate.food = food;
-        plate.ready = true;
-        plate.toppings = [];
-        return;
+      const customer = this.customerWants(food, []);
+      if (customer >= 0) {
+        const before = this.round.served;
+        this.round.held = { food: food, toppings: [], dishId: food.id };
+        this.serveCustomer(customer);
+        if (this.round.served > before) return true;
+        this.round.held = null;
       }
-      idx = this.round.plates.findIndex(function (p) { return !p.base && !p.dishId && !p.sideId; });
-      if (idx >= 0) {
-        this.round.plates[idx] = {
-          base: null,
-          dishId: food.id,
-          sideId: food.kind === "side" ? food.id : null,
-          toppings: [],
-          food: food,
-          ready: true,
-          burnt: false,
-        };
-        this.round.selected = idx;
-        return;
+      const idx = this.emptyPlateIndex();
+      if (idx < 0) {
+        this.platesFull();
+        return false;
       }
-      this.round.held = { food: food, toppings: [], dishId: food.id };
-      return;
+      this.round.plates[idx] = {
+        base: null,
+        dishId: food.id,
+        sideId: food.kind === "side" ? food.id : null,
+        toppings: [],
+        food: food,
+        ready: true,
+        burnt: false,
+      };
+      this.round.selected = idx;
+      return true;
     }
+
     let idx = this.round.plates.findIndex(function (p) {
       return p.base === food.base && !p.dishId;
     });
+    if (idx < 0) idx = this.emptyPlateIndex();
     if (idx < 0) {
-      this.popup(195, 300, "Need the matching bun", "#ffd166");
-      this.round.held = { food: food, cookable: true, base: food.base };
-      return;
+      this.platesFull();
+      return false;
     }
-    const plate = this.round.plates[idx];
+    const plate = this.round.plates[idx].base ? this.round.plates[idx] : this.emptyPlate();
+    if (!plate.base) plate.base = food.base;
     plate.dishId = food.id;
+    plate.toppings = plate.toppings || [];
     plate.food = this.displayFood(food, plate.toppings);
     plate.ready = true;
+    plate.burnt = false;
+    this.round.plates[idx] = plate;
     this.round.selected = idx;
-    const needsTop = this.round.customers.some(function (c) {
-      return c && c.needed.some(function (n) { return !n.done && n.id === food.id && n.toppings.length; });
-    });
-    if (!needsTop) this.tryAutoServe();
+    return true;
   };
 
   Game.prototype.displayFood = function (food, toppings) {
@@ -695,7 +754,6 @@
     if (plate.toppings.indexOf(toppingId) !== -1) return;
     plate.toppings = [toppingId];
     plate.food = this.displayFood(food, plate.toppings);
-    this.tryAutoServe();
   };
 
   Game.prototype.tryAutoServe = function () {
@@ -722,8 +780,9 @@
     const plate = this.round.plates[this.round.selected];
     const held = this.round.held;
     let source = null;
-    if (held && held.food && held.food.kind === "drink") source = { held: held, dishId: held.dishId || held.food.id, toppings: [] };
-    else if (plate && plate.ready) source = { plate: plate, dishId: plate.dishId, toppings: plate.toppings || [] };
+    if (held && held.food && (held.food.kind === "drink" || held.food.kind === "side" || !held.food.base)) {
+      source = { held: held, dishId: held.dishId || held.food.id, toppings: [] };
+    } else if (plate && plate.ready) source = { plate: plate, dishId: plate.dishId, toppings: plate.toppings || [] };
     else if (held && held.food) source = { held: held, dishId: held.dishId || held.food.id, toppings: held.toppings || [] };
     if (!source) {
       this.popup(70 + index * 125, 140, "Select a plate", "#fff");
@@ -1074,8 +1133,9 @@
     ctx.fillText(this.region.cookName, 16, 352);
     ctx.fillText(this.region.sideName, 16, 444);
 
+    const shake = r.plateShake > 0 ? Math.sin(this.t * 40) * 4 : 0;
     L.plates.forEach(function (p) {
-      ART.drawAssembledPlate(ctx, r.plates[p.i], p.x, p.y, r.selected === p.i, this.region);
+      ART.drawAssembledPlate(ctx, r.plates[p.i], p.x + shake, p.y, r.selected === p.i, this.region);
     }, this);
     ART.drawTrash(ctx, L.trash.x, L.trash.y, true);
 
@@ -1128,6 +1188,15 @@
       ctx.fillStyle = "rgba(180, 30, 30, " + Math.min(0.28, r.flash) + ")";
       ctx.fillRect(0, 0, W, H);
     }
+
+    r.particles.forEach(function (p) {
+      ctx.globalAlpha = Math.max(0, p.life * 2);
+      ctx.fillStyle = "#f4efe6";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
 
     r.popups.forEach(function (p) { ART.drawPopup(ctx, p); });
   };
