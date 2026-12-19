@@ -39,6 +39,7 @@
     this.resize();
     this.syncMuteButton();
     this.showTitle();
+    if (AC.assets) AC.assets.preload();
     requestAnimationFrame(this.frame.bind(this));
   }
 
@@ -189,6 +190,16 @@
 
   Game.prototype.startRound = function () {
     this.region = AC.regionByIndex(this.save.regionIndex);
+    if (AC.assets) {
+      const paths = [this.region.bg, AC.PROPS.cat, AC.PROPS.coin, AC.PROPS.star, AC.PROPS.chili];
+      this.region.foods.forEach(function (food) {
+        paths.push(food.sprite);
+      });
+      Object.keys(AC.CUSTOMER_SPRITES).forEach(function (id) {
+        paths.push(AC.CUSTOMER_SPRITES[id]);
+      });
+      AC.assets.preload(paths);
+    }
     const duration = AC.roundDuration(this.save.globalRound, this.qa);
     const goal = AC.cashGoal(this.save.globalRound, this.save.tour, this.save.regionIndex % 7);
     const slotCount = 1 + (this.save.upgrades.extraSlots | 0);
@@ -241,7 +252,13 @@
     this.ui.goalText.textContent = "Goal $" + r.goal;
     this.ui.comboText.textContent = r.combo > 1 ? "x" + r.combo : "";
     const stars = AC.starsForCash(r.cash, r.goal);
-    this.ui.starsText.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+    this.ui.starsText.textContent = String(stars);
+    if (this.ui.chiliHud) {
+      const rush = r.customers.some(function (c) {
+        return c && c.chili && c.leave <= 0;
+      });
+      this.ui.chiliHud.classList.toggle("hot", rush);
+    }
     this.ui.regionLabel.textContent =
       this.region.short + " · Tour " + this.save.tour + " · R" + this.save.roundInRegion;
   };
@@ -325,6 +342,7 @@
       chili: chili,
       mood: "wait",
       leave: 0,
+      age: 0,
     };
   };
 
@@ -333,6 +351,7 @@
     for (let i = 0; i < r.customers.length; i++) {
       const c = r.customers[i];
       if (!c) continue;
+      c.age = (c.age || 0) + dt;
       if (c.leave > 0) {
         c.leave -= dt;
         if (c.leave <= 0) r.customers[i] = null;
@@ -759,7 +778,14 @@
     AC.save.persist(this.save);
     this.ui.hud.classList.add("hidden");
     this.ui.results.classList.remove("hidden");
-    this.ui.resultsStars.textContent = stars ? "★".repeat(stars) + "☆".repeat(3 - stars) : "☆☆☆";
+    this.ui.resultsStars.innerHTML = "";
+    for (let i = 0; i < 3; i++) {
+      const img = document.createElement("img");
+      img.src = AC.PROPS.star;
+      img.alt = "";
+      img.className = i < stars ? "star-on" : "star-off";
+      this.ui.resultsStars.appendChild(img);
+    }
     this.ui.resultsCash.textContent = "+$" + earned;
     this.ui.resultsGoal.textContent = "Goal $" + r.goal + " · Served " + r.served;
     this.ui.resultsCombo.textContent = "Best combo x" + Math.max(1, r.maxCombo);
@@ -793,17 +819,25 @@
       btn.className = "shop-card";
       btn.type = "button";
       btn.dataset.upgrade = up.id;
+      const upSprite =
+        up.id === "payout" || up.id === "flair"
+          ? AC.PROPS.coin
+          : up.id === "burnGuard"
+            ? AC.PROPS.star
+            : AC.PROPS.chili;
       btn.innerHTML =
-        "<span class='shop-ico'>" +
-        up.icon +
-        "</span><span class='shop-copy'><strong>" +
+        "<img class='shop-sprite' alt='' src='" +
+        upSprite +
+        "'><span class='shop-copy'><strong>" +
         up.name +
         " · Lv " +
         level +
         "</strong><em>" +
         up.blurb +
         "</em></span><span class='shop-cost'>" +
-        (maxed ? "MAX" : "$" + cost) +
+        (maxed
+          ? "MAX"
+          : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
         "</span>";
       btn.disabled = maxed || self.save.cash < cost;
       btn.addEventListener("click", function () {
@@ -814,11 +848,23 @@
 
     this.ui.foodList.innerHTML = "";
     const unlocked = this.save.unlockedFoods[this.region.id] || [];
-    this.region.foods
-      .filter(function (f) {
-        return !f.start;
-      })
-      .forEach(function (food) {
+    const unlockables = this.region.foods.filter(function (f) {
+      return !f.start;
+    });
+    if (!unlockables.length) {
+      this.region.foods.forEach(function (food) {
+        const card = document.createElement("div");
+        card.className = "shop-card";
+        card.innerHTML =
+          "<img class='shop-sprite' alt='' src='" +
+          food.sprite +
+          "'><span class='shop-copy'><strong>" +
+          food.name +
+          "</strong><em>On the menu</em></span><span class='shop-cost'>READY</span>";
+        self.ui.foodList.appendChild(card);
+      });
+    }
+    unlockables.forEach(function (food) {
         const have = unlocked.indexOf(food.id) !== -1;
         const cost = AC.foodUnlockCost(food, self.save.tour);
         const btn = document.createElement("button");
@@ -826,14 +872,16 @@
         btn.type = "button";
         btn.dataset.food = food.id;
         btn.innerHTML =
-          "<span class='shop-ico'>" +
-          food.icon +
-          "</span><span class='shop-copy'><strong>" +
+          "<img class='shop-sprite' alt='' src='" +
+          food.sprite +
+          "'><span class='shop-copy'><strong>" +
           food.name +
           "</strong><em>" +
           (have ? "On the menu · pays more" : "Unlock for this alley") +
           "</em></span><span class='shop-cost'>" +
-          (have ? "OWNED" : "$" + cost) +
+          (have
+            ? "OWNED"
+            : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
           "</span>";
         btn.disabled = have || self.save.cash < cost;
         btn.addEventListener("click", function () {
@@ -919,36 +967,25 @@
       this.dpr * this.ox,
       this.dpr * this.oy
     );
-    ART.drawBackdrop(ctx, W, H, this.region, this.t);
-
-    if (this.mode === "title") {
-      ART.drawChef(ctx, 148, 292, 2.35, this.t, 1);
-      ART.drawTabby(ctx, 268, 348, 2.05, this.t, "happy");
+    if (this.mode === "title" || !this.round) {
+      ART.drawTitleScene(ctx, W, H, this.t);
       return;
     }
 
-    if (!this.round) {
-      ART.drawChef(ctx, 148, 292, 2.35, this.t, 1);
-      ART.drawTabby(ctx, 268, 348, 2.05, this.t, "happy");
-      return;
-    }
+    ART.drawBackdrop(ctx, W, H, this.region);
 
     const L = this.layout();
     const r = this.round;
 
-    ctx.fillStyle = this.region.palette.cart;
-    ART.roundRect(ctx, 10, 292, 370, 48, 16);
-    ctx.fill();
-    ART.gloss(ctx, 10, 292, 370, 48, 16);
-    ctx.fillStyle = this.region.palette.cartTrim;
-    ctx.fillRect(10, 308, 370, 8);
-
     r.customers.forEach(function (c, i) {
       if (!c) return;
       const x = 70 + i * 125;
-      ART.drawCustomer(ctx, c.type, x, 214, 1.18, this.t, c.mood, c.leave > 0 ? 0 : c.patience / c.patienceMax);
-      if (c.leave <= 0) ART.drawOrderBubble(ctx, x, 118, c, c.vip, c.chili);
+      ART.drawCustomer(ctx, c, x, 214, this.t);
+      if (c.leave <= 0) ART.drawOrderBubble(ctx, x, 112, c, c.vip, c.chili);
     }, this);
+
+    ART.drawCounter(ctx);
+    ART.drawCat(ctx, 358, 348, this.t, r.combo);
 
     L.stations.forEach(function (box) {
       ART.drawStation(ctx, box.st, box.x, box.y, box.w, box.h, this.t, this.region);
@@ -968,7 +1005,7 @@
     ctx.fillStyle = "rgba(255,255,255,0.1)";
     ART.roundRect(ctx, 150, 580, 90, 38, 12);
     ctx.fill();
-    if (r.held) ART.drawFoodIcon(ctx, r.held.food, 195, 598, 0.95, r.held.burnt, this.t);
+    if (r.held) ART.drawFoodSprite(ctx, r.held.food, 195, 598, 36, r.held.burnt ? "burnt" : "ready");
     else {
       ctx.fillStyle = "rgba(255,255,255,0.55)";
       ctx.font = "bold 10px Trebuchet MS, sans-serif";
@@ -980,12 +1017,18 @@
       ctx.fillStyle = "rgba(80, 40, 20, 0.7)";
       ART.roundRect(ctx, b.x, b.y, b.w, b.h, 10);
       ctx.fill();
-      ctx.font = "16px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(b.food.topping === "cheese" ? "🧀" : "🌶️", b.x + 16, b.y + 22);
+      ART.drawSprite(
+        ctx,
+        b.food.topping === "chili" ? AC.PROPS.chili : b.food.sprite,
+        b.x + 16,
+        b.y + 15,
+        22,
+        22
+      );
       ctx.fillStyle = "#fff6e8";
       ctx.font = "bold 9px Trebuchet MS, sans-serif";
-      ctx.fillText(b.food.topping, b.x + 40, b.y + 21);
+      ctx.textAlign = "center";
+      ctx.fillText(b.food.topping, b.x + 40, b.y + 19);
     });
 
     L.foods.forEach(function (b) {
@@ -993,12 +1036,11 @@
       ART.roundRect(ctx, b.x, b.y, b.w, b.h, 12);
       ctx.fill();
       ART.gloss(ctx, b.x, b.y, b.w, b.h, 12);
-      ctx.font = "24px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(b.food.icon, b.x + b.w / 2, b.y + 24);
+      ART.drawFoodSprite(ctx, b.food, b.x + b.w / 2, b.y + 22, 32, "ready");
       ctx.fillStyle = "#fff6e8";
       ctx.font = "bold 10px Trebuchet MS, sans-serif";
-      ctx.fillText(b.food.name, b.x + b.w / 2, b.y + 45);
+      ctx.textAlign = "center";
+      ctx.fillText(b.food.name, b.x + b.w / 2, b.y + 46);
     });
 
     r.particles.forEach(function (p) {
