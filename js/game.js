@@ -481,16 +481,16 @@
       for (let i = 0; i < cookN; i++) {
         cook.push({
           i: i,
-          x: 62 + i * 108,
-          y: 392,
+          x: 74 + i * 96,
+          y: 366,
           r: 30,
           size: cookSize,
         });
       }
     } else {
       const spots = cookN === 3
-        ? [{ x: 74, y: 384 }, { x: 162, y: 384 }, { x: 118, y: 452 }]
-        : [{ x: 74, y: 384 }, { x: 162, y: 384 }, { x: 74, y: 452 }, { x: 162, y: 452 }];
+        ? [{ x: 74, y: 384 }, { x: 162, y: 384 }, { x: 124, y: 418 }]
+        : [{ x: 74, y: 384 }, { x: 162, y: 384 }, { x: 84, y: 418 }, { x: 162, y: 418 }];
       for (let i = 0; i < cookN; i++) {
         cook.push({ i: i, x: spots[i].x, y: spots[i].y, r: 30, size: cookSize });
       }
@@ -1468,7 +1468,7 @@
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.scale(scale, scale);
-      ART.drawGrillSlot(ctx, r.cook[s.i], 0, 0, this.t, s.size, this.region);
+      ART.drawGrillSlot(ctx, r.cook[s.i], 0, 0, this.t, s.size, this.region, L.cook.length > 2);
       ctx.restore();
     }, this);
     L.side.forEach(function (s) {

@@ -557,10 +557,18 @@
     return region && region.sideName === "Fryer";
   }
 
-  function drawGrillSlot(ctx, slot, x, y, t, size, region) {
+  function applyGrillPlane(ctx, stacked) {
+    const rot = (stacked ? 18 : 10) * Math.PI / 180;
+    const skew = stacked ? 0.42 : 0.28;
+    ctx.rotate(rot);
+    ctx.transform(1, 0, skew, 1, 0, 0);
+  }
+
+  function drawGrillSlot(ctx, slot, x, y, t, size, region, stacked) {
     const s = size || 52;
     ctx.save();
     ctx.translate(x, y);
+    if (usesSkillet(region)) applyGrillPlane(ctx, stacked);
     const busy = slot.item && slot.item.state !== "burnt";
     if (usesSkillet(region)) {
       ctx.fillStyle = "rgba(8, 4, 2, 0.62)";
