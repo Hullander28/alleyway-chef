@@ -472,7 +472,7 @@
     const blend = [];
     const drinks = [];
     const drinkN = r ? r.drinks.length : 1;
-    for (let i = 0; i < drinkN; i++) drinks.push({ i: i, x: 300, y: 400 + i * 52, r: 24 });
+    for (let i = 0; i < drinkN; i++) drinks.push({ i: i, x: 322, y: 418 + i * 46, r: 24 });
 
     const buttons = [];
     const addRow = function (items, y, kind) {
@@ -585,7 +585,7 @@
       }
     }
     for (let i = 0; i < 3; i++) {
-      if (this.round.coins[i] && this.hit(x, y, 70 + i * 125, 268, 28)) {
+      if (this.round.coins[i] && this.hit(x, y, 70 + i * 125, 250, 28)) {
         this.collectCoins(i);
         return;
       }
@@ -1036,7 +1036,7 @@
     const drinkServe = source.held && source.held.food && source.held.food.kind === "drink";
     if (source.plate) this.round.plates[this.round.selected] = this.emptyPlate();
     if (source.held) this.round.held = null;
-    this.fly(serveSprite, drinkServe ? 300 : (fromPlate ? fromPlate.x : 195), drinkServe ? 400 : (fromPlate ? fromPlate.y : 292), 70 + index * 125, 168, 36);
+    this.fly(serveSprite, drinkServe ? 322 : (fromPlate ? fromPlate.x : 195), drinkServe ? 418 : (fromPlate ? fromPlate.y : 292), 70 + index * 125, 168, 36);
     this.sparkle(70 + index * 125, 168);
     haptic(this.round.combo >= 1 ? [12, 30, 12] : 14);
     const pay = AC.dishPay(need.food, need.toppings.length, this.save.upgrades.payout, this.save.tour);
@@ -1069,7 +1069,7 @@
       AC.audio.comboFanfare(this.round.combo);
       haptic([12, 30, 12]);
     } else haptic(14);
-    this.fly(AC.PROPS.coin, 70 + index * 125, 268, 292, 28, 22);
+    this.fly(AC.PROPS.coin, 70 + index * 125, 250, 292, 28, 22);
     this.cashBump = 0.28;
     if (this.ui.cashText && this.ui.cashText.parentElement) {
       this.ui.cashText.parentElement.classList.remove("bump");
@@ -1372,21 +1372,25 @@
 
     r.customers.forEach(function (c, i) {
       if (!c) return;
-      const x = 70 + i * 125;
-      ART.drawCustomer(ctx, c, x, 178, this.t);
-      if (c.leave <= 0) this.drawOrder(ctx, x, 100, c);
+      c.slot = i;
+      ART.drawCustomer(ctx, c, 70 + i * 125, 198, this.t);
     }, this);
 
-    ART.drawCounter(ctx);
-    ART.drawCat(ctx, 22, 248, this.t, r.combo);
+    ART.drawKitchen(ctx, this.region, L, this.t);
+    ART.drawCat(ctx, 28, 246, this.t, r.combo);
+    r.customers.forEach(function (c, i) {
+      if (!c) return;
+      ART.drawPatience(ctx, c, 70 + i * 125);
+      if (c.leave <= 0) this.drawOrder(ctx, 70 + i * 125, 102, c);
+    }, this);
 
     const grillBusy = r.cook.some(function (s) { return s.item && s.item.state !== "burnt"; });
     ART.drawGrillBed(ctx, 8, 338, 280, 78, grillBusy, this.t);
     ctx.fillStyle = "#fff6e8";
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(this.region.cookName, 16, 352);
-    ctx.fillText(this.region.sideName, 16, 444);
+    ctx.fillText(this.region.cookName, 22, 352);
+    ctx.fillText(this.region.sideName, 22, 446);
 
     const shake = r.plateShake > 0 ? Math.sin(this.t * 40) * 4 : 0;
     L.plates.forEach(function (p) {
@@ -1443,7 +1447,7 @@
 
     r.coins.forEach(function (pile, i) {
       if (!pile) return;
-      ART.drawSprite(ctx, AC.PROPS.coin, 70 + i * 125, 268, 34, 34);
+      ART.drawSprite(ctx, AC.PROPS.coin, 70 + i * 125, 250, 34, 34);
     });
 
     L.buttons.forEach(function (b) {
