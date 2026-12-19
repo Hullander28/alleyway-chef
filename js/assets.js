@@ -29,7 +29,7 @@
       "frank_raw", "frank_cooked", "frank_burnt",
       "bun_burger", "bun_hotdog",
       "topping_cheese", "topping_chili",
-      "plate_empty", "station_grill", "station_fryer",
+      "plate_empty", "station_grill", "grill_wide", "station_fryer",
       "skillet", "basket_empty", "basket_fries", "basket_rings",
       "cheeseburger", "chilidog", "burger", "hotdog", "fries", "onion_rings",
     ].forEach(function (name) {
