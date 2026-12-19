@@ -21,6 +21,8 @@
     save.upgrades.fryers = Math.min(2, Math.max(0, save.upgrades.fryers | 0));
     save.upgrades.drinks = Math.min(2, Math.max(0, save.upgrades.drinks | 0));
     save.upgrades.drinkSpeed = Math.min(8, Math.max(0, save.upgrades.drinkSpeed | 0));
+    save.upgrades.cookSpeed = Math.min(8, Math.max(0, save.upgrades.cookSpeed | 0));
+    save.upgrades.frySpeed = Math.min(8, Math.max(0, save.upgrades.frySpeed | 0));
     save.unlockedFoods = Object.assign(base.unlockedFoods, raw.unlockedFoods || {});
     save.unlockedToppings = Object.assign(base.unlockedToppings, raw.unlockedToppings || {});
     AC.REGIONS.forEach(function (region) {
@@ -41,7 +43,7 @@
     save.globalRound = Math.max(1, save.globalRound | 0);
     save.cash = Math.max(0, save.cash | 0);
     save.regionIndex = save.regionIndex % 7;
-    save.version = 4;
+    save.version = 5;
     return save;
   }
 
