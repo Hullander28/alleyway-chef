@@ -236,11 +236,7 @@
     ctx.fillStyle = "#241c18";
     roundRect(ctx, 14, 332, 216, grillH - 14, 12);
     ctx.fill();
-    if (stacked) {
-      drawSprite(ctx, "assets/foods/station_grill.webp", 122, 420, 224, 228);
-    } else {
-      drawSprite(ctx, "assets/foods/station_grill.webp", 122, 326 + grillH / 2 + 4, 220, grillH - 8);
-    }
+    drawSprite(ctx, "assets/foods/grill_wide.webp", 122, 326 + grillH / 2, 208, grillH - 18);
 
     const oilBox = fryerOilBox(layout);
     const fryerY = oilBox.y - 16;
@@ -557,18 +553,10 @@
     return region && region.sideName === "Fryer";
   }
 
-  function applyGrillPlane(ctx, stacked) {
-    const rot = (stacked ? 18 : 10) * Math.PI / 180;
-    const skew = stacked ? 0.42 : 0.28;
-    ctx.rotate(rot);
-    ctx.transform(1, 0, skew, 1, 0, 0);
-  }
-
-  function drawGrillSlot(ctx, slot, x, y, t, size, region, stacked) {
+  function drawGrillSlot(ctx, slot, x, y, t, size, region) {
     const s = size || 52;
     ctx.save();
     ctx.translate(x, y);
-    if (usesSkillet(region)) applyGrillPlane(ctx, stacked);
     const busy = slot.item && slot.item.state !== "burnt";
     if (usesSkillet(region)) {
       ctx.fillStyle = "rgba(8, 4, 2, 0.62)";
