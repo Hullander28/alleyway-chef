@@ -1,0 +1,54 @@
+/* Alleyway Chef — boot */
+(function () {
+  "use strict";
+
+  const params = new URLSearchParams(window.location.search);
+  const qa = params.get("qa") === "1";
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  const ui = {
+    qa: qa,
+    stage: $("stage"),
+    hud: $("hud"),
+    title: $("titleScreen"),
+    shop: $("shopScreen"),
+    results: $("resultsScreen"),
+    settings: $("settingsModal"),
+    tutorial: $("tutorial"),
+    playBtn: $("playBtn"),
+    settingsBtn: $("settingsBtn"),
+    closeSettings: $("closeSettings"),
+    muteBtn: $("muteBtn"),
+    settingsMute: $("settingsMute"),
+    resetBtn: $("resetBtn"),
+    nextRoundBtn: $("nextRoundBtn"),
+    shopContinue: $("shopContinue"),
+    timerFill: $("timerFill"),
+    timerText: $("timerText"),
+    cashText: $("cashText"),
+    goalText: $("goalText"),
+    comboText: $("comboText"),
+    starsText: $("starsText"),
+    regionLabel: $("regionLabel"),
+    titleRegion: $("titleRegion"),
+    titleCash: $("titleCash"),
+    resultsStars: $("resultsStars"),
+    resultsCash: $("resultsCash"),
+    resultsGoal: $("resultsGoal"),
+    resultsCombo: $("resultsCombo"),
+    shopCash: $("shopCash"),
+    shopTitle: $("shopTitle"),
+    upgradeList: $("upgradeList"),
+    foodList: $("foodList"),
+    settingsCash: $("settingsCash"),
+    settingsTour: $("settingsTour"),
+  };
+
+  const canvas = $("game");
+  const game = new window.AC.Game(canvas, ui);
+  window.AlleywayChef = game.debug();
+  window.AlleywayChef.game = game;
+})();
