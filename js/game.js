@@ -465,24 +465,37 @@
     }
     const cook = [];
     const cookN = r ? r.cook.length : 2;
-    const cookSize = cookN <= 2 ? 64 : cookN === 3 ? 54 : 46;
-    for (let i = 0; i < cookN; i++) {
-      cook.push({
-        i: i,
-        x: 18 + ((214 - 18) * (i + 0.5)) / cookN,
-        y: 396,
-        r: Math.max(28, cookSize * 0.52),
-        size: cookSize,
-      });
+    const cookSize = cookN <= 2 ? 54 : 48;
+    if (cookN <= 2) {
+      for (let i = 0; i < cookN; i++) {
+        cook.push({
+          i: i,
+          x: 62 + i * 108,
+          y: 392,
+          r: 30,
+          size: cookSize,
+        });
+      }
+    } else {
+      const spots = cookN === 3
+        ? [{ x: 78, y: 362 }, { x: 158, y: 362 }, { x: 118, y: 424 }]
+        : [{ x: 78, y: 362 }, { x: 158, y: 362 }, { x: 78, y: 424 }, { x: 158, y: 424 }];
+      for (let i = 0; i < cookN; i++) {
+        cook.push({ i: i, x: spots[i].x, y: spots[i].y, r: 28, size: cookSize });
+      }
     }
     const side = [];
     const sideN = r ? r.side.length : 1;
-    const sideSize = sideN === 1 ? 102 : sideN === 2 ? 78 : 56;
+    const sideSize = sideN === 1 ? 118 : sideN === 2 ? 84 : 60;
+    const basketW = sideSize * 1.22;
+    const basketSpan = sideN * basketW + (sideN - 1) * 4;
+    const basketStart = 122 - basketSpan / 2 + basketW / 2;
+    const stackedGrill = cookN > 2;
     for (let i = 0; i < sideN; i++) {
       side.push({
         i: i,
-        x: 18 + ((214 - 18) * (i + 0.5)) / sideN,
-        y: 528,
+        x: basketStart + i * (basketW + 4),
+        y: stackedGrill ? 560 : 528,
         r: Math.max(32, sideSize * 0.7),
         size: sideSize,
       });
@@ -542,7 +555,7 @@
           kind: entry.kind,
           item: entry.item,
           x: startX + i * slotW,
-          y: 648,
+          y: stackedGrill ? 716 : 684,
           w: slotW,
           h: 72,
         });
@@ -1411,7 +1424,7 @@
     }, this);
 
     const grillBusy = r.cook.some(function (s) { return s.item && s.item.state !== "burnt"; });
-    ART.drawGrillBed(ctx, 8, 326, 228, 118, grillBusy, this.t);
+    ART.drawGrillBed(ctx, 8, 326, 228, L.cook.length > 2 ? 178 : 118, grillBusy, this.t);
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "left";
     ctx.lineWidth = 3;
@@ -1419,9 +1432,9 @@
     ctx.strokeText(this.region.cookName, 18, 340);
     ctx.fillStyle = "#fff6e8";
     ctx.fillText(this.region.cookName, 18, 340);
-    ctx.strokeText(this.region.sideName, 18, 462);
+    ctx.strokeText(this.region.sideName, 28, L.cook.length > 2 ? 508 : 470);
     ctx.fillStyle = "#2a2118";
-    ctx.fillText(this.region.sideName, 18, 462);
+    ctx.fillText(this.region.sideName, 28, L.cook.length > 2 ? 508 : 470);
 
     const shake = r.plateShake > 0 ? Math.sin(this.t * 40) * 4 : 0;
     L.plates.forEach(function (p) {
@@ -1455,7 +1468,7 @@
     }, this);
     if (this.region.sideName === "Fryer") {
       const frying = r.side.some(function (s) { return s.item && s.item.state === "cooking"; });
-      ART.drawFryerFront(ctx, frying, this.t);
+      ART.drawFryerFront(ctx, frying, this.t, L);
     }
     L.drinks.forEach(function (d) {
       const cup = r.drinks[d.i];
