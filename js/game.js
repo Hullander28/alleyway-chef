@@ -532,8 +532,8 @@
     }
     for (let i = 0; i < L.customers.length; i++) {
       const c = L.customers[i];
-      if (x >= c.x - 52 && x <= c.x + 52 && y >= c.y - 80 && y <= c.y + 80) {
-        this.serveCustomer(i);
+      if (x >= c.x - 58 && x <= c.x + 58 && y >= 62 && y <= 248) {
+        this.tapCustomer(i);
         return;
       }
     }
@@ -566,6 +566,34 @@
     this.round.selected = idx;
   };
 
+  Game.prototype.sideFoods = function () {
+    return this.unlockedFoods().filter(function (food) {
+      return food.station === "side" || food.kind === "side";
+    });
+  };
+
+  Game.prototype.startSideFromTap = function () {
+    const choices = this.sideFoods();
+    if (!choices.length) {
+      this.popup(195, 468, "Unlock a fryer item", "#ffd166");
+      return;
+    }
+    let food = null;
+    const customer = this.lowestPatienceMatch(function (c) {
+      return c.needed.some(function (n) {
+        return !n.done && choices.some(function (choice) { return choice.id === n.id; });
+      });
+    });
+    if (customer >= 0) {
+      const need = this.round.customers[customer].needed.find(function (n) {
+        return !n.done && choices.some(function (choice) { return choice.id === n.id; });
+      });
+      food = need && need.food;
+    }
+    if (!food) food = choices.find(function (choice) { return choice.id === "fries"; }) || choices[0];
+    this.startCook({ dish: food.id, station: "side" }, this.round.side, this.save.upgrades.frySpeed);
+  };
+
   Game.prototype.startCook = function (item, slots, speed) {
     const slot = slots.find(function (s) { return !s.item; });
     if (!slot) {
@@ -573,6 +601,10 @@
       return;
     }
     const food = AC.foodById(this.region, item.dish);
+    if (!food) {
+      this.popup(195, 400, "Can't cook that", "#ffd166");
+      return;
+    }
     slot.item = {
       uid: uid(),
       source: item,
@@ -603,21 +635,130 @@
     return true;
   };
 
+  Game.prototype.lowestPatienceMatch = function (predicate) {
+    let best = -1;
+    let patience = Infinity;
+    this.round.customers.forEach(function (c, i) {
+      if (!c || c.leave > 0) return;
+      if (!predicate(c)) return;
+      if (c.patience < patience) {
+        patience = c.patience;
+        best = i;
+      }
+    });
+    return best;
+  };
+
+  Game.prototype.plateWantedBy = function (plate) {
+    const self = this;
+    return this.lowestPatienceMatch(function (c) {
+      return c.needed.some(function (n) { return !n.done && self.plateMatches(plate, n); });
+    });
+  };
+
+  Game.prototype.serveHint = function (dishId, toppings) {
+    const wants = [];
+    this.round.customers.forEach(function (c) {
+      if (!c || c.leave > 0) return;
+      c.needed.forEach(function (n) {
+        if (!n.done && n.id === dishId) wants.push(n);
+      });
+    });
+    if (!wants.length) return "No match!";
+    const need = wants[0];
+    const missing = (need.toppings || []).filter(function (t) { return (toppings || []).indexOf(t) === -1; });
+    if (missing.length) {
+      const top = AC.toppingById(this.region, missing[0]);
+      return "Add " + (top ? top.name : missing[0]) + "!";
+    }
+    return "No match!";
+  };
+
   Game.prototype.tapPlate = function (index) {
     const plate = this.round.plates[index];
     this.round.selected = index;
     if (!plate || !plate.ready) return;
-    const match = this.round.customers.findIndex(function (c) {
-      return c && c.leave <= 0 && c.needed.some(function (n) {
-        return !n.done && this.plateMatches(plate, n);
-      }, this);
-    }, this);
-    if (match >= 0) this.serveCustomer(match);
+    const match = this.plateWantedBy(plate);
+    if (match >= 0) {
+      this.serveCustomer(match);
+      return;
+    }
+    this.flashHint(this.serveHint(plate.dishId, plate.toppings || []));
+  };
+
+  Game.prototype.tapCustomer = function (index) {
+    const customer = this.round.customers[index];
+    if (!customer || customer.leave > 0) return;
+    const self = this;
+    const plateIndex = this.round.plates.findIndex(function (plate) {
+      return plate && plate.ready && customer.needed.some(function (n) {
+        return !n.done && self.plateMatches(plate, n);
+      });
+    });
+    if (plateIndex >= 0) {
+      this.round.selected = plateIndex;
+      this.serveCustomer(index);
+      return;
+    }
+    const wantsDrink = customer.needed.some(function (n) { return !n.done && n.food && n.food.kind === "drink"; });
+    if (wantsDrink) {
+      const cup = this.round.drinks.findIndex(function (d) { return d && d.ready; });
+      if (cup >= 0) {
+        this.serveDrink(cup, index);
+        return;
+      }
+    }
+    const stationHit = this.takeReadyForCustomer(index);
+    if (stationHit) return;
+
+    const plain = this.round.plates.find(function (plate) {
+      return plate && plate.ready && customer.needed.some(function (n) { return !n.done && n.id === plate.dishId; });
+    });
+    if (plain) {
+      this.flashHint(this.serveHint(plain.dishId, plain.toppings || []));
+      return;
+    }
+    this.flashHint("No match!");
+  };
+
+  Game.prototype.takeReadyForCustomer = function (index) {
+    const customer = this.round.customers[index];
+    const groups = [this.round.side, this.round.cook];
+    for (let g = 0; g < groups.length; g++) {
+      for (let i = 0; i < groups[g].length; i++) {
+        const item = groups[g][i].item;
+        if (!item || (item.state !== "ready" && item.state !== "warning")) continue;
+        const food = item.food;
+        const wants = customer.needed.some(function (n) {
+          if (n.done || n.id !== food.id) return false;
+          if (food.kind !== "build") return true;
+          return !(n.toppings && n.toppings.length);
+        });
+        if (!wants) continue;
+        this.tapCookSlot(groups[g], i);
+        const plateIndex = this.round.plates.findIndex(function (plate) {
+          return plate && plate.ready && plate.dishId === food.id;
+        });
+        if (plateIndex >= 0 && this.plateWantedBy(this.round.plates[plateIndex]) === index) {
+          this.round.selected = plateIndex;
+          this.serveCustomer(index);
+        } else if (plateIndex >= 0 && this.plateMatches(this.round.plates[plateIndex], customer.needed.find(function (n) { return !n.done && n.id === food.id; }) || {})) {
+          this.round.selected = plateIndex;
+          this.serveCustomer(index);
+        }
+        return true;
+      }
+    }
+    return false;
   };
 
   Game.prototype.tapCookSlot = function (slots, idx) {
     const slot = slots[idx];
-    if (!slot || !slot.item) return;
+    if (!slot) return;
+    if (!slot.item) {
+      if (slots === this.round.side) this.startSideFromTap();
+      return;
+    }
     const item = slot.item;
     if (item.state === "cooking") {
       this.popup(195, 400, "Not ready!", "#ffe08a");
@@ -661,8 +802,8 @@
   };
 
   Game.prototype.customerWants = function (food, toppings) {
-    return this.round.customers.findIndex(function (c) {
-      return c && c.leave <= 0 && c.needed.some(function (n) {
+    return this.lowestPatienceMatch(function (c) {
+      return c.needed.some(function (n) {
         return !n.done && n.id === food.id && (food.kind !== "build" || sameSet(n.toppings || [], toppings || []));
       });
     });
@@ -852,7 +993,7 @@
     });
   };
 
-  Game.prototype.serveDrink = function (cupIndex) {
+  Game.prototype.serveDrink = function (cupIndex, customerIndex) {
     const cup = this.round.drinks[cupIndex];
     if (!cup || !cup.ready) {
       this.popup(310, 500, "Refilling...", "#ffe08a");
@@ -860,17 +1001,25 @@
     }
     const drink = this.unlockedFoods().find(function (f) { return f.kind === "drink"; });
     if (!drink) return;
-    const idx = this.round.customers.findIndex(function (c) {
-      return c && c.leave <= 0 && c.needed.some(function (n) { return !n.done && n.id === drink.id; });
-    });
+    let idx = customerIndex;
+    if (idx == null || idx < 0) {
+      idx = this.lowestPatienceMatch(function (c) {
+        return c.needed.some(function (n) { return !n.done && n.id === drink.id; });
+      });
+    }
     if (idx < 0) {
-      this.flashHint("No drink order");
+      this.flashHint("No match!");
       return;
     }
     cup.ready = false;
     cup.refill = 0;
     this.round.held = { food: drink, dishId: drink.id, toppings: [] };
+    const before = this.round.served;
     this.serveCustomer(idx);
+    if (this.round.served === before) {
+      cup.ready = true;
+      this.round.held = null;
+    }
   };
 
   Game.prototype.flashHint = function (text) {
@@ -1135,7 +1284,9 @@
 
     const shake = r.plateShake > 0 ? Math.sin(this.t * 40) * 4 : 0;
     L.plates.forEach(function (p) {
-      ART.drawAssembledPlate(ctx, r.plates[p.i], p.x + shake, p.y, r.selected === p.i, this.region);
+      const plate = r.plates[p.i];
+      const canServe = plate && plate.ready && this.plateWantedBy(plate) >= 0;
+      ART.drawAssembledPlate(ctx, plate, p.x + shake, p.y, r.selected === p.i, this.region, canServe, this.t);
     }, this);
     ART.drawTrash(ctx, L.trash.x, L.trash.y, true);
 
@@ -1144,8 +1295,18 @@
     L.drinks.forEach(function (d) {
       const cup = r.drinks[d.i];
       const food = this.unlockedFoods().find(function (f) { return f.kind === "drink"; });
+      const drinkWanted = food && this.lowestPatienceMatch(function (c) {
+        return c.needed.some(function (n) { return !n.done && n.id === food.id; });
+      }) >= 0;
       ctx.save();
       ctx.globalAlpha = cup && cup.ready ? 1 : 0.35;
+      if (cup && cup.ready && drinkWanted) {
+        ctx.strokeStyle = "rgba(124, 255, 178, " + (0.55 + Math.sin(this.t * 6) * 0.35) + ")";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 24, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       if (food) ART.drawFoodSprite(ctx, food, d.x, d.y, 36, "ready");
       ctx.restore();
       ctx.fillStyle = "#fff6e8";
@@ -1212,6 +1373,12 @@
     items.forEach(function (item, i) {
       const ix = -((items.length - 1) * 46) / 2 + i * 46;
       ART.drawSprite(ctx, item.sprite, ix, -8, 28, 28, { alpha: item.done ? 0.28 : 1 });
+      if (item.done) {
+        ctx.fillStyle = "#1f9d55";
+        ctx.font = "bold 16px Trebuchet MS, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("✓", ix + 10, 8);
+      }
       (item.toppings || []).forEach(function (id, ti) {
         const top = AC.toppingById(this.region, id);
         if (top) ART.drawToppingBadge(ctx, top, ix - 10 + ti * 8, 12, 5);

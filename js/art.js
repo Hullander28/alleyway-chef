@@ -702,9 +702,21 @@
     ctx.fill();
   }
 
-  function drawAssembledPlate(ctx, plate, x, y, selected, region) {
+  function drawAssembledPlate(ctx, plate, x, y, selected, region, canServe, t) {
     ctx.save();
     ctx.translate(x, y);
+    if (canServe) {
+      const pulse = 0.55 + Math.sin((t || 0) * 6) * 0.35;
+      ctx.strokeStyle = "rgba(124, 255, 178, " + pulse + ")";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 32, 22, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#d9ffe8";
+      ctx.font = "bold 8px Trebuchet MS, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("TAP TO SERVE", 0, -28);
+    }
     if (selected) {
       ctx.strokeStyle = "#ffe08a";
       ctx.lineWidth = 3;
