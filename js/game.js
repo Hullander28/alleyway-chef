@@ -74,6 +74,11 @@
       AC.audio.tap();
       self.startRound();
     });
+    this.ui.shopBtn.addEventListener("click", function () {
+      AC.audio.unlock();
+      AC.audio.tap();
+      self.openShop(true);
+    });
     this.ui.settingsBtn.addEventListener("click", function () {
       AC.audio.tap();
       self.openSettings();
@@ -106,7 +111,18 @@
     });
     this.ui.nextRoundBtn.addEventListener("click", function () {
       AC.audio.tap();
+      if (self.shopFromTitle) {
+        self.ui.shop.classList.add("hidden");
+        self.shopFromTitle = false;
+        self.startRound();
+        return;
+      }
       self.leaveShop();
+    });
+    this.ui.shopContinue.addEventListener("click", function () {
+      AC.audio.tap();
+      self.shopFromTitle = false;
+      self.showTitle();
     });
   };
 
@@ -153,6 +169,7 @@
 
   Game.prototype.showTitle = function () {
     this.mode = "title";
+    this.shopFromTitle = false;
     this.round = null;
     AC.audio.stopLoops();
     this.ui.hud.classList.add("hidden");
@@ -1259,8 +1276,10 @@
     }, this.qa ? 250 : 900);
   };
 
-  Game.prototype.openShop = function () {
+  Game.prototype.openShop = function (fromTitle) {
+    this.shopFromTitle = !!fromTitle;
     this.mode = "shop";
+    this.ui.title.classList.add("hidden");
     this.ui.results.classList.add("hidden");
     this.ui.shop.classList.remove("hidden");
     this.renderShop();
@@ -1269,8 +1288,16 @@
   Game.prototype.renderShop = function () {
     const self = this;
     this.ui.shopCash.textContent = "$" + this.save.cash;
+    this.ui.titleCash.textContent = "$" + this.save.cash;
     this.ui.shopTitle.textContent = this.region.name + " · Upgrade Shop";
-    this.ui.nextRoundBtn.textContent = this.nextDestinationLabel();
+    if (this.shopFromTitle) {
+      this.ui.nextRoundBtn.textContent = "Start Shift";
+      this.ui.shopContinue.textContent = "Back";
+      this.ui.shopContinue.classList.remove("hidden");
+    } else {
+      this.ui.nextRoundBtn.textContent = this.nextDestinationLabel();
+      this.ui.shopContinue.classList.add("hidden");
+    }
     this.ui.upgradeList.innerHTML = "";
     AC.UPGRADES.forEach(function (up) {
       const level = self.save.upgrades[up.id] | 0;
@@ -1397,6 +1424,7 @@
   };
 
   Game.prototype.leaveShop = function () {
+    this.shopFromTitle = false;
     this.advanceProgress();
     this.ui.shop.classList.add("hidden");
     this.startRound();
