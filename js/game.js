@@ -1604,24 +1604,29 @@
 
   Game.prototype.drawOrder = function (ctx, x, y, customer) {
     const items = customer.needed;
-    const w = Math.max(54, 16 + items.length * 46);
+    const icon = 36;
+    const gap = items.length >= 3 ? 3 : 8;
+    const pad = 6;
+    const w = Math.min(122, Math.max(62, pad * 2 + items.length * icon + Math.max(0, items.length - 1) * gap));
+    const inner = w - pad * 2;
+    const step = items.length > 1 ? Math.min(icon + gap, (inner - icon) / (items.length - 1)) : 0;
     ctx.save();
     ctx.translate(x, y);
     ctx.fillStyle = customer.vip ? "#ffe7a3" : "#fffaf2";
     ART.roundRect(ctx, -w / 2, -28, w, 58, 16);
     ctx.fill();
     items.forEach(function (item, i) {
-      const ix = -((items.length - 1) * 46) / 2 + i * 46;
-      ART.drawSprite(ctx, item.sprite, ix, -8, 28, 28, { alpha: item.done ? 0.28 : 1 });
+      const ix = -((items.length - 1) * step) / 2 + i * step;
+      ART.drawSprite(ctx, item.sprite, ix, -6, icon, icon, { alpha: item.done ? 0.28 : 1 });
       if (item.done) {
         ctx.fillStyle = "#1f9d55";
-        ctx.font = "bold 16px Trebuchet MS, sans-serif";
+        ctx.font = "bold 18px Trebuchet MS, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("✓", ix + 10, 8);
+        ctx.fillText("✓", ix + 12, 10);
       }
       (item.toppings || []).forEach(function (id, ti) {
         const top = AC.toppingById(this.region, id);
-        if (top) ART.drawToppingBadge(ctx, top, ix - 10 + ti * 8, 12, 5);
+        if (top) ART.drawToppingBadge(ctx, top, ix - 12 + ti * 10, 16, 7);
       }, this);
     }, this);
     if (customer.vip) ART.drawSprite(ctx, AC.PROPS.star, w / 2 - 8, -22, 16, 16);
