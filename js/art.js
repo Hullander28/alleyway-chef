@@ -270,7 +270,7 @@
     ctx.fillStyle = "rgba(255,255,255,0.4)";
     ctx.fillRect(276, 348, 32, 8);
 
-    const trayY = layout && layout.buttons && layout.buttons[0] ? layout.buttons[0].y - 48 : 628;
+    const trayY = layout && layout.trayY != null ? layout.trayY : (layout && layout.buttons && layout.buttons[0] ? layout.buttons[0].y - 48 : 628);
     fillRound(ctx, 8, trayY, 374, 204, 18, "rgba(18, 24, 30, 0.62)");
     ctx.fillStyle = "rgba(255,255,255,0.08)";
     ctx.fillRect(16, trayY + 4, 358, 4);
