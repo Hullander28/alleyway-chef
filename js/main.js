@@ -19,6 +19,7 @@
     settings: $("settingsModal"),
     tutorial: $("tutorial"),
     playBtn: $("playBtn"),
+    shopBtn: $("shopBtn"),
     settingsBtn: $("settingsBtn"),
     hudSettingsBtn: $("hudSettingsBtn"),
     closeSettings: $("closeSettings"),
