@@ -531,6 +531,7 @@
     }
 
     const buttons = [];
+    let trayY = null;
     const addRow = function (items, y, kind) {
       items.forEach(function (item, i) {
         const col = i % 2;
@@ -566,16 +567,32 @@
       cooks.forEach(function (item) { tray.push({ kind: "cook", item: item }); });
       sides.forEach(function (item) { tray.push({ kind: "side", item: item }); });
       this.unlockedToppings().forEach(function (item) { tray.push({ kind: "top", item: item }); });
-      const slotW = Math.min(68, Math.floor(366 / Math.max(tray.length, 1)));
-      const startX = 12 + Math.max(0, (366 - slotW * tray.length) / 2);
-      tray.forEach(function (entry, i) {
-        buttons.push({
-          kind: entry.kind,
-          item: entry.item,
-          x: startX + i * slotW,
-          y: sideN === 1 && !stackedGrill ? 684 : Math.min(756, Math.max(684, fryerTrayY(side) + 50)),
-          w: slotW,
-          h: 72,
+      const buttonY = sideN === 1 && !stackedGrill ? 684 : Math.min(756, Math.max(684, fryerTrayY(side) + 50));
+      trayY = buttonY - 48;
+      const trayBottom = Math.min(trayY + 204, 840);
+      const padTop = 10;
+      const padBottom = 8;
+      const rowGap = 6;
+      const rowH = Math.max(56, (trayBottom - trayY - padTop - padBottom - rowGap) / 2);
+      const topN = Math.ceil(tray.length / 2);
+      const rows = [tray.slice(0, topN), tray.slice(topN)];
+      const trayLeft = 18;
+      const trayRight = 372;
+      rows.forEach(function (row, rowIndex) {
+        const n = row.length;
+        if (!n) return;
+        const slotW = Math.min(112, (trayRight - trayLeft) / n);
+        const startX = trayLeft + ((trayRight - trayLeft) - slotW * n) / 2;
+        const y = trayY + padTop + rowIndex * (rowH + rowGap);
+        row.forEach(function (entry, i) {
+          buttons.push({
+            kind: entry.kind,
+            item: entry.item,
+            x: startX + i * slotW + 1,
+            y: y,
+            w: slotW - 2,
+            h: rowH,
+          });
         });
       });
     }
@@ -588,6 +605,7 @@
       drinks: drinks,
       trash: { x: 352, y: 292, r: 24 },
       buttons: buttons,
+      trayY: trayY,
     };
   };
 
@@ -1526,7 +1544,7 @@
       else if (b.item.id === "rings" || b.item.dish === "rings") sprite = "assets/foods/onion_rings.webp";
       else if (b.item.id === "cheese") sprite = "assets/foods/topping_cheese.webp";
       else if (b.item.id === "chili") sprite = "assets/foods/topping_chili.webp";
-      const icon = Math.min(52, b.w - 8, b.h - 12);
+      const icon = Math.min(76, b.w - 8, b.h - 8);
       if (sprite) ART.drawSprite(ctx, sprite, b.x + b.w / 2, y + b.h / 2, icon, icon);
       ctx.restore();
     }, this);
