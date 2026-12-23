@@ -136,6 +136,18 @@
       self.shopFromTitle = false;
       self.showTitle();
     });
+    if (this.ui.shopTabEquip) {
+      this.ui.shopTabEquip.addEventListener("click", function () {
+        AC.audio.tap();
+        self.setShopTab("equip");
+      });
+    }
+    if (this.ui.shopTabFoods) {
+      this.ui.shopTabFoods.addEventListener("click", function () {
+        AC.audio.tap();
+        self.setShopTab("foods");
+      });
+    }
   };
 
   Game.prototype.resize = function () {
@@ -1642,11 +1654,42 @@
 
   Game.prototype.openShop = function (fromTitle) {
     this.shopFromTitle = !!fromTitle;
+    this.shopTab = "equip";
     this.mode = "shop";
     this.ui.title.classList.add("hidden");
     this.ui.results.classList.add("hidden");
     this.ui.shop.classList.remove("hidden");
     this.renderShop();
+    const scroller = this.ui.shop.querySelector(".shop-scroll");
+    if (scroller) scroller.scrollTop = 0;
+  };
+
+  Game.prototype.setShopTab = function (tab) {
+    this.shopTab = tab === "foods" ? "foods" : "equip";
+    this.syncShopTabs();
+    const scroller = this.ui.shop && this.ui.shop.querySelector(".shop-scroll");
+    if (scroller) scroller.scrollTop = 0;
+  };
+
+  Game.prototype.syncShopTabs = function () {
+    const foods = this.shopTab === "foods";
+    if (this.ui.upgradeList) this.ui.upgradeList.classList.toggle("hidden", foods);
+    if (this.ui.foodList) this.ui.foodList.classList.toggle("hidden", !foods);
+    if (this.ui.shopTabEquip) {
+      this.ui.shopTabEquip.classList.toggle("active", !foods);
+      this.ui.shopTabEquip.setAttribute("aria-selected", foods ? "false" : "true");
+    }
+    if (this.ui.shopTabFoods) {
+      this.ui.shopTabFoods.classList.toggle("active", foods);
+      this.ui.shopTabFoods.setAttribute("aria-selected", foods ? "true" : "false");
+    }
+  };
+
+  Game.prototype.shopBuyPill = function (label, cost, state) {
+    if (state === "maxed") return "<span class='shop-buy maxed'>MAXED</span>";
+    if (state === "owned") return "<span class='shop-buy owned'>OWNED</span>";
+    const afford = state === "ready" ? " ready" : " locked";
+    return "<span class='shop-buy" + afford + "'><img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost + "</span>";
   };
 
   Game.prototype.renderShop = function () {
@@ -1654,32 +1697,37 @@
     this.ui.shopCash.textContent = "$" + this.save.cash;
     this.ui.titleCash.textContent = "$" + this.save.cash;
     this.syncShopReadyBadge();
-    this.ui.shopTitle.textContent = this.region.name + " · Upgrade Shop";
+    this.ui.shopTitle.textContent = "Upgrade Shop";
+    if (this.ui.shopRegion) this.ui.shopRegion.textContent = this.region.name;
     if (this.shopFromTitle) {
       this.ui.nextRoundBtn.textContent = "Start Shift";
-      this.ui.shopContinue.textContent = "Back";
       this.ui.shopContinue.classList.remove("hidden");
+      if (this.ui.shopBackSpacer) this.ui.shopBackSpacer.classList.add("hidden");
     } else {
       this.ui.nextRoundBtn.textContent = this.nextDestinationLabel();
       this.ui.shopContinue.classList.add("hidden");
+      if (this.ui.shopBackSpacer) this.ui.shopBackSpacer.classList.remove("hidden");
     }
+    let equipReady = false;
+    let foodReady = false;
     this.ui.upgradeList.innerHTML = "";
     AC.UPGRADES.forEach(function (up) {
       const level = self.save.upgrades[up.id] | 0;
       const maxed = level >= up.max;
       const cost = AC.upgradeCost(up, level, self.save.tour);
+      const canBuy = !maxed && self.save.cash >= cost;
+      if (canBuy) equipReady = true;
       const btn = document.createElement("button");
-      btn.className = "shop-card";
+      btn.className = "shop-card" + (canBuy ? " ready" : "");
       btn.type = "button";
       btn.dataset.upgrade = up.id;
       btn.innerHTML =
-        "<img class='shop-sprite' alt='' src='" + up.sprite + "'><span class='shop-copy'><strong>" +
-        up.name + " · " + level + "/" + up.max + "</strong><em>" + up.blurb +
-        "</em><span class='pips'>" + Array.from({ length: up.max }, function (_, i) {
-          return "<i class='" + (i < level ? "on" : "") + "'></i>";
-        }).join("") + "</span></span><span class='shop-cost'>" +
-        (maxed ? "MAX" : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
-        "</span>";
+        "<span class='shop-icon-tile'><img class='shop-sprite' alt='' src='" + up.sprite + "'></span>" +
+        "<span class='shop-copy'><span class='shop-name-row'><strong>" + up.name +
+        "</strong><span class='shop-level'>" + (maxed ? "MAX" : "Lv " + level + "/" + up.max) +
+        "</span></span><em>" + up.blurb +
+        "</em><span class='shop-bar'><i style='width:" + Math.round((level / up.max) * 100) + "%'></i></span></span>" +
+        self.shopBuyPill(up.name, cost, maxed ? "maxed" : canBuy ? "ready" : "locked");
       btn.disabled = maxed || self.save.cash < cost;
       btn.addEventListener("click", function () { self.buyUpgrade(up.id); });
       self.ui.upgradeList.appendChild(btn);
@@ -1689,16 +1737,18 @@
     this.region.toppings.filter(function (t) { return !t.start; }).forEach(function (top) {
       const have = (self.save.unlockedToppings[self.region.id] || []).indexOf(top.id) !== -1;
       const cost = AC.unlockCost(top.unlock, self.save.tour);
+      const canBuy = !have && self.save.cash >= cost;
+      if (canBuy) foodReady = true;
       const btn = document.createElement("button");
-      btn.className = "shop-card";
+      btn.className = "shop-card" + (canBuy ? " ready" : "");
       btn.type = "button";
       btn.dataset.topping = top.id;
       btn.innerHTML =
-        "<span class='shop-badge' style='background:" + top.color + "'>" + top.name.slice(0, 2) +
-        "</span><span class='shop-copy'><strong>" + top.name +
-        "</strong><em>Topping · pays more when ordered</em></span><span class='shop-cost'>" +
-        (have ? "OWNED" : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
-        "</span>";
+        "<span class='shop-icon-tile shop-badge' style='background:" + top.color + "'>" + top.name.slice(0, 2) +
+        "</span><span class='shop-copy'><span class='shop-name-row'><strong>" + top.name +
+        "</strong><span class='shop-level'>" + (have ? "OWNED" : "Unlock") +
+        "</span></span><em>Topping · pays more when ordered</em></span>" +
+        self.shopBuyPill(top.name, cost, have ? "owned" : canBuy ? "ready" : "locked");
       btn.disabled = have || self.save.cash < cost;
       btn.addEventListener("click", function () { self.unlockTopping(top.id); });
       self.ui.foodList.appendChild(btn);
@@ -1706,19 +1756,25 @@
     this.region.foods.filter(function (f) { return !f.start; }).forEach(function (food) {
       const have = (self.save.unlockedFoods[self.region.id] || []).indexOf(food.id) !== -1;
       const cost = AC.unlockCost(food.unlock, self.save.tour);
+      const canBuy = !have && self.save.cash >= cost;
+      if (canBuy) foodReady = true;
       const btn = document.createElement("button");
-      btn.className = "shop-card";
+      btn.className = "shop-card" + (canBuy ? " ready" : "");
       btn.type = "button";
       btn.dataset.food = food.id;
       btn.innerHTML =
-        "<img class='shop-sprite' alt='' src='" + food.sprite + "'><span class='shop-copy'><strong>" +
-        food.name + "</strong><em>Unlock for this alley</em></span><span class='shop-cost'>" +
-        (have ? "OWNED" : "<img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost) +
-        "</span>";
+        "<span class='shop-icon-tile'><img class='shop-sprite' alt='' src='" + food.sprite + "'></span>" +
+        "<span class='shop-copy'><span class='shop-name-row'><strong>" + food.name +
+        "</strong><span class='shop-level'>" + (have ? "OWNED" : "Unlock") +
+        "</span></span><em>Unlock for this alley</em></span>" +
+        self.shopBuyPill(food.name, cost, have ? "owned" : canBuy ? "ready" : "locked");
       btn.disabled = have || self.save.cash < cost;
       btn.addEventListener("click", function () { self.unlockFood(food.id); });
       self.ui.foodList.appendChild(btn);
     });
+    if (this.ui.shopTabEquipDot) this.ui.shopTabEquipDot.classList.toggle("hidden", !equipReady);
+    if (this.ui.shopTabFoodsDot) this.ui.shopTabFoodsDot.classList.toggle("hidden", !foodReady);
+    this.syncShopTabs();
   };
 
   Game.prototype.buyUpgrade = function (id) {
