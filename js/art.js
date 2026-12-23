@@ -82,14 +82,29 @@
     ctx.fillRect(0, 0, w, h);
   }
 
-  function drawTitleScene(ctx, w, h, t) {
-    drawCover(ctx, AC.PROPS.title, w, h);
-    const bob = Math.sin(t * 2.4) * 4;
-    drawSprite(ctx, AC.PROPS.chef, 148, 318 + bob, 210, 238, {
-      scaleX: 1 + Math.sin(t * 2.4) * 0.02,
-      scaleY: 1 - Math.sin(t * 2.4) * 0.02,
-    });
-    drawSprite(ctx, AC.PROPS.cat, 278, 392 + Math.sin(t * 2.8 + 1) * 5, 150, 176);
+  function drawTitleScene(ctx, w, h) {
+    ctx.fillStyle = "#0a070c";
+    ctx.fillRect(0, 0, w, h);
+    const img = image(AC.PROPS.title);
+    if (img) {
+      // Fit the full-body hero to the portrait width, then shift the crop up
+      // so boots and the cat crate sit above the title dock.
+      const scale = w / img.naturalWidth;
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      const ox = (w - dw) / 2;
+      const oy = -Math.round(h * 0.057);
+      ctx.drawImage(img, ox, oy, dw, dh);
+    }
+    const shade = ctx.createLinearGradient(0, 0, 0, h);
+    shade.addColorStop(0, "rgba(8,6,12,0.18)");
+    shade.addColorStop(0.12, "rgba(8,6,12,0.02)");
+    shade.addColorStop(0.5, "rgba(8,6,12,0)");
+    shade.addColorStop(0.66, "rgba(8,5,10,0.22)");
+    shade.addColorStop(0.8, "rgba(6,4,8,0.78)");
+    shade.addColorStop(1, "rgba(6,4,8,0.96)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, w, h);
   }
 
   function customerSprite(type) {
