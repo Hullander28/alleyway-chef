@@ -45,11 +45,11 @@
       },
       {
         "file": "backgrounds/bg_title.webp",
-        "width": 540,
-        "height": 960,
+        "width": 720,
+        "height": 1280,
         "format": "WEBP",
         "alpha": false,
-        "bytes": 90144
+        "bytes": 134170
       },
       {
         "file": "backgrounds/bg_tokyo.webp",
