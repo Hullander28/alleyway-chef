@@ -192,8 +192,41 @@
     this.hideCallouts();
     if (this.ui.timerWrap) this.ui.timerWrap.classList.remove("last-call");
     this.region = AC.regionByIndex(this.save.regionIndex);
-    this.ui.titleRegion.textContent = "World Tour " + this.save.tour + " · " + this.region.name;
+    this.ui.titleRegion.textContent = "Tour " + this.save.tour + " · " + this.region.name;
     this.ui.titleCash.textContent = "$" + this.save.cash;
+    this.syncShopReadyBadge();
+  };
+
+  Game.prototype.canAffordShopItem = function () {
+    const cash = this.save.cash;
+    const tour = this.save.tour;
+    const region = this.region || AC.regionByIndex(this.save.regionIndex);
+    for (let i = 0; i < AC.UPGRADES.length; i++) {
+      const up = AC.UPGRADES[i];
+      const level = this.save.upgrades[up.id] | 0;
+      if (level < up.max && cash >= AC.upgradeCost(up, level, tour)) return true;
+    }
+    const tops = region.toppings || [];
+    for (let i = 0; i < tops.length; i++) {
+      const top = tops[i];
+      if (top.start) continue;
+      const have = (this.save.unlockedToppings[region.id] || []).indexOf(top.id) !== -1;
+      if (!have && cash >= AC.unlockCost(top.unlock, tour)) return true;
+    }
+    const foods = region.foods || [];
+    for (let i = 0; i < foods.length; i++) {
+      const food = foods[i];
+      if (food.start) continue;
+      const have = (this.save.unlockedFoods[region.id] || []).indexOf(food.id) !== -1;
+      if (!have && cash >= AC.unlockCost(food.unlock, tour)) return true;
+    }
+    return false;
+  };
+
+  Game.prototype.syncShopReadyBadge = function () {
+    const badge = document.getElementById("shopReadyBadge");
+    if (!badge) return;
+    badge.classList.toggle("hidden", !this.canAffordShopItem());
   };
 
   Game.prototype.unlockedFoods = function () {
@@ -1620,6 +1653,7 @@
     const self = this;
     this.ui.shopCash.textContent = "$" + this.save.cash;
     this.ui.titleCash.textContent = "$" + this.save.cash;
+    this.syncShopReadyBadge();
     this.ui.shopTitle.textContent = this.region.name + " · Upgrade Shop";
     if (this.shopFromTitle) {
       this.ui.nextRoundBtn.textContent = "Start Shift";
