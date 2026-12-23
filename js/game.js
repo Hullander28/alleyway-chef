@@ -42,7 +42,12 @@
     this.qa = !!ui.qa;
     this.save = AC.save.load();
     this.muted = !!this.save.muted;
+    this.musicMuted = !!this.save.musicMuted;
     AC.audio.setMuted(this.muted);
+    AC.audio.setMusicMuted(this.musicMuted);
+    this.shift = null;
+    this.paused = false;
+    this.replaying = false;
     this.mode = "title";
     this.t = 0;
     this.last = 0;
@@ -83,6 +88,65 @@
       AC.audio.tap();
       self.openSettings();
     });
+    if (this.ui.titleRegion) {
+      this.ui.titleRegion.addEventListener("click", function () {
+        AC.audio.tap();
+        self.openTourMap();
+      });
+    }
+    if (this.ui.dailyBonusBtn) {
+      this.ui.dailyBonusBtn.addEventListener("click", function () {
+        AC.audio.unlock();
+        self.claimDailyBonus();
+      });
+    }
+    if (this.ui.pauseBtn) {
+      this.ui.pauseBtn.addEventListener("click", function () {
+        AC.audio.tap();
+        self.pauseGame();
+      });
+    }
+    if (this.ui.resumeBtn) {
+      this.ui.resumeBtn.addEventListener("click", function () {
+        AC.audio.tap();
+        self.resumeGame();
+      });
+    }
+    if (this.ui.restartBtn) {
+      this.ui.restartBtn.addEventListener("click", function () {
+        AC.audio.tap();
+        self.resumeGame();
+        self.startRound();
+      });
+    }
+    if (this.ui.pauseAudioBtn) {
+      this.ui.pauseAudioBtn.addEventListener("click", function () { self.toggleMute(); });
+    }
+    if (this.ui.quitBtn) {
+      this.ui.quitBtn.addEventListener("click", function () {
+        AC.audio.tap();
+        self.paused = false;
+        if (self.ui.pauseModal) self.ui.pauseModal.classList.add("hidden");
+        self.showTitle();
+      });
+    }
+    if (this.ui.tourMapClose) {
+      this.ui.tourMapClose.addEventListener("click", function () {
+        AC.audio.tap();
+        self.closeTourMap();
+      });
+    }
+    if (this.ui.settingsMusic) {
+      this.ui.settingsMusic.addEventListener("click", function () { self.toggleMusic(); });
+    }
+    if (this.ui.resetCancel) {
+      this.ui.resetCancel.addEventListener("click", function () {
+        if (self.ui.resetConfirm) self.ui.resetConfirm.classList.add("hidden");
+      });
+    }
+    if (this.ui.resetConfirmBtn) {
+      this.ui.resetConfirmBtn.addEventListener("click", function () { self.confirmReset(); });
+    }
     if (this.ui.hudSettingsBtn) {
       this.ui.hudSettingsBtn.addEventListener("click", function () {
         AC.audio.tap();
@@ -100,14 +164,7 @@
       AC.save.persist(self.save);
     });
     this.ui.resetBtn.addEventListener("click", function () {
-      if (confirm("Reset all Alleyway Chef progress?")) {
-        self.save = AC.save.reset();
-        self.muted = false;
-        AC.audio.setMuted(false);
-        self.syncMuteButton();
-        self.ui.settings.classList.add("hidden");
-        self.showTitle();
-      }
+      if (self.ui.resetConfirm) self.ui.resetConfirm.classList.remove("hidden");
     });
     this.ui.nextRoundBtn.addEventListener("click", function () {
       AC.audio.tap();
@@ -128,7 +185,7 @@
     if (this.ui.resultsContinueBtn) {
       this.ui.resultsContinueBtn.addEventListener("click", function () {
         AC.audio.tap();
-        self.openShop();
+        self.continueFromResults();
       });
     }
     this.ui.shopContinue.addEventListener("click", function () {
@@ -181,14 +238,58 @@
   };
 
   Game.prototype.syncMuteButton = function () {
-    this.ui.muteBtn.textContent = this.muted ? "🔇" : "🔊";
-    this.ui.settingsMute.textContent = this.muted ? "Unmute sounds" : "Mute sounds";
+    if (this.ui.muteBtn) this.ui.muteBtn.textContent = this.muted ? "🔇" : "🔊";
+    if (this.ui.sfxToggle) this.ui.sfxToggle.classList.toggle("on", !this.muted);
+    if (this.ui.pauseSfxToggle) this.ui.pauseSfxToggle.classList.toggle("on", !this.muted);
+    if (this.ui.musicToggle) this.ui.musicToggle.classList.toggle("on", !this.musicMuted);
+  };
+
+  Game.prototype.toggleMusic = function () {
+    this.musicMuted = !this.musicMuted;
+    this.save.musicMuted = this.musicMuted;
+    AC.save.persist(this.save);
+    AC.audio.setMusicMuted(this.musicMuted);
+    this.syncMuteButton();
+  };
+
+  Game.prototype.confirmReset = function () {
+    this.save = AC.save.reset();
+    this.muted = false;
+    this.musicMuted = false;
+    AC.audio.setMuted(false);
+    AC.audio.setMusicMuted(false);
+    this.shift = null;
+    this.replaying = false;
+    this.syncMuteButton();
+    if (this.ui.resetConfirm) this.ui.resetConfirm.classList.add("hidden");
+    this.ui.settings.classList.add("hidden");
+    this.showTitle();
+  };
+
+  Game.prototype.playTour = function () { return (this.shift && this.shift.tour) || this.save.tour; };
+  Game.prototype.playRegionIndex = function () { return (this.shift && this.shift.regionIndex) || this.save.regionIndex; };
+  Game.prototype.playRound = function () { return (this.shift && this.shift.roundInRegion) || this.save.roundInRegion; };
+  Game.prototype.playGlobal = function () { return (this.shift && this.shift.globalRound) || this.save.globalRound; };
+  Game.prototype.roundKey = function (tour, regionIndex, roundInRegion) {
+    return tour + "-" + regionIndex + "-" + roundInRegion;
+  };
+  Game.prototype.localDateStamp = function (date) {
+    const d = date || new Date();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  };
+  Game.prototype.dailyReward = function (streak) {
+    const table = [35, 40, 45, 50, 55, 60, 80];
+    return table[Math.max(0, Math.min(6, (streak || 1) - 1))];
   };
 
   Game.prototype.openSettings = function () {
     this.ui.settings.classList.remove("hidden");
     this.ui.settingsCash.textContent = "$" + this.save.cash;
     this.ui.settingsTour.textContent = "World Tour " + this.save.tour + " · " + AC.regionByIndex(this.save.regionIndex).name;
+    this.syncMuteButton();
+    if (this.ui.resetConfirm) this.ui.resetConfirm.classList.add("hidden");
   };
 
   Game.prototype.showTitle = function () {
@@ -201,12 +302,20 @@
     this.ui.shop.classList.add("hidden");
     this.ui.results.classList.add("hidden");
     this.ui.tutorial.classList.add("hidden");
+    if (this.ui.pauseModal) this.ui.pauseModal.classList.add("hidden");
+    if (this.ui.tourMap) this.ui.tourMap.classList.add("hidden");
+    this.paused = false;
+    this.shift = null;
+    this.replaying = false;
     this.hideCallouts();
     if (this.ui.timerWrap) this.ui.timerWrap.classList.remove("last-call");
     this.region = AC.regionByIndex(this.save.regionIndex);
-    this.ui.titleRegion.textContent = "Tour " + this.save.tour + " · " + this.region.name;
+    const regionText = "Tour " + this.save.tour + " · " + this.region.name;
+    if (this.ui.titleRegionText) this.ui.titleRegionText.textContent = regionText;
+    else this.ui.titleRegion.textContent = regionText;
     this.ui.titleCash.textContent = "$" + this.save.cash;
     this.syncShopReadyBadge();
+    this.syncDailyBonus();
   };
 
   Game.prototype.canAffordShopItem = function () {
@@ -243,10 +352,10 @@
 
   Game.prototype.unlockedFoods = function () {
     const ids = (this.save.unlockedFoods[this.region.id] || AC.startingFoods(this.region)).slice();
-    if (this.region.id === "american" && this.save.tour === 1) {
-      if (this.save.globalRound >= 2 && ids.indexOf("hotdog") === -1) ids.push("hotdog");
-      if (this.save.globalRound >= 2 && ids.indexOf("fries") === -1) ids.push("fries");
-      if (this.save.globalRound >= 3 && ids.indexOf("rings") === -1) ids.push("rings");
+    if (this.region.id === "american" && this.playTour() === 1) {
+      if (this.playGlobal() >= 2 && ids.indexOf("hotdog") === -1) ids.push("hotdog");
+      if (this.playGlobal() >= 2 && ids.indexOf("fries") === -1) ids.push("fries");
+      if (this.playGlobal() >= 3 && ids.indexOf("rings") === -1) ids.push("rings");
     } else if (this.region.id === "american") {
       ["hotdog", "fries", "rings"].forEach(function (id) {
         if (ids.indexOf(id) === -1) ids.push(id);
@@ -261,7 +370,18 @@
   };
 
   Game.prototype.startRound = function () {
-    this.region = AC.regionByIndex(this.save.regionIndex);
+    if (!this.shift) {
+      this.shift = {
+        tour: this.save.tour,
+        regionIndex: this.save.regionIndex,
+        roundInRegion: this.save.roundInRegion,
+        globalRound: this.save.globalRound,
+      };
+      this.replaying = false;
+    }
+    this.paused = false;
+    if (this.ui.pauseModal) this.ui.pauseModal.classList.add("hidden");
+    this.region = AC.regionByIndex(this.playRegionIndex());
     if (AC.assets) AC.assets.preload();
     const plates = [];
     for (let i = 0; i < AC.plateCount(this.save); i++) plates.push(this.emptyPlate());
@@ -272,9 +392,9 @@
     const drinks = [];
     for (let i = 0; i < AC.drinkCount(this.save); i++) drinks.push({ ready: true, refill: 0 });
     this.round = {
-      timeLeft: AC.roundDuration(this.save.globalRound, this.qa),
-      duration: AC.roundDuration(this.save.globalRound, this.qa),
-      goal: AC.cashGoal(this.save.globalRound, this.save.tour, this.save.regionIndex % 7),
+      timeLeft: AC.roundDuration(this.playGlobal(), this.qa),
+      duration: AC.roundDuration(this.playGlobal(), this.qa),
+      goal: AC.cashGoal(this.playGlobal(), this.playTour(), this.playRegionIndex() % 7),
       cash: 0,
       served: 0,
       missed: 0,
@@ -316,6 +436,7 @@
     this.ui.title.classList.add("hidden");
     this.ui.shop.classList.add("hidden");
     this.ui.results.classList.add("hidden");
+    if (this.ui.tourMap) this.ui.tourMap.classList.add("hidden");
     this.ui.hud.classList.remove("hidden");
     if (!this.save.tutorialSeen) this.ui.tutorial.classList.remove("hidden");
     this.updateHud();
@@ -339,7 +460,11 @@
     this.ui.starsText.textContent = String(AC.starsForCash(r.cash + (r.missionBonus || 0), r.goal));
     if (this.ui.timerWrap) this.ui.timerWrap.classList.toggle("last-call", !!r.lastCall);
     this.renderMissionStrip();
-    this.ui.regionLabel.textContent = this.region.short + " R" + this.save.roundInRegion;
+    this.ui.regionLabel.textContent = this.region.short + " R" + this.playRound();
+    if (this.ui.goalFill) {
+      const goalPct = Math.max(0, Math.min(1, (r.cash + (r.missionBonus || 0)) / Math.max(1, r.goal)));
+      this.ui.goalFill.style.width = goalPct * 100 + "%";
+    }
     if (this.ui.chiliHud) {
       const rush = r.customers.some(function (c) { return c && c.chili && c.leave <= 0; });
       this.ui.chiliHud.classList.toggle("hot", rush);
@@ -350,8 +475,8 @@
     if (!this.last) this.last = now;
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
-    this.t += dt;
-    if (this.mode === "playing") this.update(dt);
+    if (!(this.mode === "playing" && this.paused)) this.t += dt;
+    if (this.mode === "playing" && !this.paused) this.update(dt);
     this.draw();
     requestAnimationFrame(this.frame.bind(this));
   };
@@ -381,7 +506,7 @@
     r.spawnTimer -= dt;
     if (r.spawnTimer <= 0) {
       this.spawnCustomer();
-      r.spawnTimer = AC.spawnInterval(this.save.globalRound, this.save.tour) * (this.qa ? 0.45 : 1);
+      r.spawnTimer = AC.spawnInterval(this.playGlobal(), this.playTour()) * (this.qa ? 0.45 : 1);
     }
     this.updateCustomers(dt);
     const pace = r.fever > 0 ? 1.18 : 1;
@@ -407,8 +532,8 @@
   };
 
   Game.prototype.toppingCountForRound = function () {
-    const n = this.save.globalRound;
-    const chance = n <= 1 && this.save.tour <= 1 ? 0.42 : 0.62;
+    const n = this.playGlobal();
+    const chance = n <= 1 && this.playTour() <= 1 ? 0.42 : 0.62;
     return Math.random() < chance ? 1 : 0;
   };
 
@@ -427,8 +552,8 @@
     const r = this.round;
     const slot = r.customers.findIndex(function (c, i) { return !c && !r.coins[i]; });
     if (slot < 0) return;
-    const n = this.save.globalRound;
-    const tour = this.save.tour;
+    const n = this.playGlobal();
+    const tour = this.playTour();
     let count = 1;
     if (n <= 1 && tour <= 1) {
       count = 1;
@@ -447,7 +572,7 @@
     }
     const vip = Math.random() < 0.12;
     const chili = !vip && Math.random() < 0.1;
-    let patience = AC.patienceBase(n, this.save.tour, this.save.upgrades.flair);
+    let patience = AC.patienceBase(n, this.playTour(), this.save.upgrades.flair);
     if (chili) patience *= 0.72;
     if (this.qa) patience *= 1.5;
     r.customers[slot] = {
@@ -764,7 +889,7 @@
   };
 
   Game.prototype.onTap = function (x, y) {
-    if (this.mode !== "playing" || !this.round) return;
+    if (this.mode !== "playing" || !this.round || this.paused) return;
     if (!this.ui.tutorial.classList.contains("hidden")) {
       this.ui.tutorial.classList.add("hidden");
       this.save.tutorialSeen = true;
@@ -896,7 +1021,7 @@
       food: food,
       state: "cooking",
       elapsed: 0,
-      cookTime: AC.cookTime(food, speed, this.qa, this.save.globalRound, this.save.tour),
+      cookTime: AC.cookTime(food, speed, this.qa, this.playGlobal(), this.playTour()),
       burnTime: AC.burnWindow(food, this.save.upgrades.burnGuard, this.qa),
       progress: 0,
       readyFor: 0,
@@ -1262,7 +1387,7 @@
     this.fly(serveSprite, drinkServe ? 322 : (fromPlate ? fromPlate.x : 195), drinkServe ? 418 : (fromPlate ? fromPlate.y : 292), 70 + index * 125, 168, 36);
     this.sparkle(70 + index * 125, 168);
     haptic(this.round.combo >= 1 ? [12, 30, 12] : 14);
-    const pay = AC.dishPay(need.food, need.toppings.length, this.save.upgrades.payout, this.save.tour);
+    const pay = AC.dishPay(need.food, need.toppings.length, this.save.upgrades.payout, this.playTour());
     this.round.combo = Math.min(8, (this.round.combo || 0) + 1);
     this.round.comboTimer = 4.2;
     this.round.maxCombo = Math.max(this.round.maxCombo, this.round.combo);
@@ -1328,7 +1453,11 @@
   };
 
   Game.prototype.updateDrinks = function (dt) {
-    const refill = AC.drinkRefillTime(this.save, this.qa);
+    const refill = AC.drinkRefillTime({
+      upgrades: this.save.upgrades,
+      globalRound: this.playGlobal(),
+      tour: this.playTour(),
+    }, this.qa);
     this.round.drinks.forEach(function (cup) {
       if (cup.ready) return;
       cup.refill += dt;
@@ -1398,8 +1527,8 @@
   };
 
   Game.prototype.buildMissions = function () {
-    const n = this.save.globalRound;
-    const tour = this.save.tour;
+    const n = this.playGlobal();
+    const tour = this.playTour();
     const comboNeed = n <= 2 ? 2 : n >= 8 || tour > 1 ? 4 : 3;
     const orderNeed = n <= 2 ? 4 : n <= 5 ? 5 : 6 + Math.min(2, Math.max(0, tour - 1));
     const coinNeed = n <= 2 ? 4 : n <= 5 ? 6 : 8;
@@ -1618,12 +1747,27 @@
   Game.prototype.endRound = function () {
     if (this.mode !== "playing") return;
     this.mode = "results";
+    this.paused = false;
+    if (this.ui.pauseModal) this.ui.pauseModal.classList.add("hidden");
     AC.audio.stopLoops();
     this.collectAllCoins();
     this.refreshMissions(true);
     const r = this.round;
     const earned = r.cash + (r.missionBonus || 0);
     const stars = AC.starsForCash(earned, r.goal);
+    const key = this.roundKey(this.playTour(), this.playRegionIndex(), this.playRound());
+    const prevStars = this.save.bestStars[key] | 0;
+    const prevCash = this.save.bestCash[key] | 0;
+    if (stars > prevStars) this.save.bestStars[key] = stars;
+    if (earned > prevCash) this.save.bestCash[key] = earned;
+    let mastery = 0;
+    if (stars >= 3 && !this.save.masteryClaimed[key]) {
+      mastery = 25;
+      this.save.masteryClaimed[key] = true;
+      this.save.cash += mastery;
+      this.save.lifetimeCash += mastery;
+    }
+    this.lastStars = stars;
     this.save.cash += r.cash;
     this.save.lifetimeCash += r.cash;
     this.save.roundsCleared += 1;
@@ -1631,6 +1775,7 @@
     this.hideCallouts();
     this.ui.hud.classList.add("hidden");
     this.ui.results.classList.remove("hidden");
+    if (this.ui.resultsTitle) this.ui.resultsTitle.textContent = stars > 0 ? "Shift Complete!" : "Shift Failed";
     this.ui.resultsStars.innerHTML = "";
     for (let i = 0; i < 3; i++) {
       const img = document.createElement("img");
@@ -1639,11 +1784,15 @@
       img.className = i < stars ? "star-on" : "star-off";
       this.ui.resultsStars.appendChild(img);
     }
-    this.ui.resultsCash.textContent = "+$" + earned;
+    this.rollResultsCash(earned + mastery);
     this.ui.resultsGoal.textContent = "Goal $" + r.goal + " · Served " + r.served;
     this.ui.resultsCombo.textContent = "Best combo x" + Math.max(1, r.maxCombo);
+    if (this.ui.resultsMastery) this.ui.resultsMastery.classList.toggle("hidden", !mastery);
     this.renderResultsMissions();
     if (this.ui.resultsNudge) this.ui.resultsNudge.textContent = this.shopNudge(stars, earned, r.goal);
+    if (this.ui.resultsContinueBtn) {
+      this.ui.resultsContinueBtn.textContent = stars > 0 ? (this.replaying ? "Back to Menu" : "Next Round") : "Retry";
+    }
     if (this.qa) {
       const self = this;
       setTimeout(function () {
@@ -1652,10 +1801,164 @@
     }
   };
 
+  Game.prototype.rollResultsCash = function (total) {
+    const el = this.ui.resultsCash;
+    if (!el) return;
+    const start = performance.now();
+    const dur = this.qa ? 120 : 700;
+    const tick = function (now) {
+      const t = Math.max(0, Math.min(1, (now - start) / dur));
+      el.textContent = "+$" + Math.round(total * t);
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+
+  Game.prototype.continueFromResults = function () {
+    if ((this.lastStars | 0) <= 0) {
+      this.ui.results.classList.add("hidden");
+      this.startRound();
+      return;
+    }
+    if (this.replaying) {
+      this.showTitle();
+      return;
+    }
+    this.advanceProgress();
+    this.shift = null;
+    this.ui.results.classList.add("hidden");
+    this.startRound();
+  };
+
+  Game.prototype.pauseGame = function () {
+    if (this.mode !== "playing" || this.paused) return;
+    this.paused = true;
+    AC.audio.stopLoops();
+    if (this.ui.pauseModal) this.ui.pauseModal.classList.remove("hidden");
+    this.syncMuteButton();
+  };
+
+  Game.prototype.resumeGame = function () {
+    this.paused = false;
+    if (this.ui.pauseModal) this.ui.pauseModal.classList.add("hidden");
+  };
+
+  Game.prototype.syncDailyBonus = function () {
+    if (!this.ui.dailyBonusBtn) return;
+    const today = this.localDateStamp();
+    const claimed = this.save.lastDailyDate === today;
+    this.ui.dailyBonusBtn.classList.toggle("hidden", claimed);
+    if (claimed) return;
+    const yesterday = this.localDateStamp(new Date(Date.now() - 86400000));
+    const streak = this.save.lastDailyDate === yesterday ? (this.save.dailyStreak | 0) + 1 : 1;
+    const reward = this.dailyReward(streak);
+    if (this.ui.dailyBonusMeta) this.ui.dailyBonusMeta.textContent = "Day " + Math.min(7, streak) + " streak";
+    if (this.ui.dailyBonusCash) this.ui.dailyBonusCash.textContent = "+$" + reward;
+  };
+
+  Game.prototype.claimDailyBonus = function () {
+    const today = this.localDateStamp();
+    if (this.save.lastDailyDate === today) return;
+    const yesterday = this.localDateStamp(new Date(Date.now() - 86400000));
+    const streak = this.save.lastDailyDate === yesterday ? (this.save.dailyStreak | 0) + 1 : 1;
+    const reward = this.dailyReward(streak);
+    this.save.dailyStreak = streak;
+    this.save.lastDailyDate = today;
+    this.save.cash += reward;
+    this.save.lifetimeCash += reward;
+    AC.save.persist(this.save);
+    this.ui.titleCash.textContent = "$" + this.save.cash;
+    this.syncShopReadyBadge();
+    this.syncDailyBonus();
+    AC.audio.cash();
+    this.showBonusToast("Daily Bonus +$" + reward);
+  };
+
+  Game.prototype.showBonusToast = function (text) {
+    const el = this.ui.bonusToast || this.ui.missionToast;
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove("hidden");
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = "";
+    clearTimeout(this.bonusToastTimer);
+    this.bonusToastTimer = setTimeout(function () {
+      el.classList.add("hidden");
+    }, 1600);
+  };
+
+  Game.prototype.openTourMap = function () {
+    if (!this.ui.tourMap) return;
+    this.mode = "map";
+    this.ui.title.classList.add("hidden");
+    if (this.ui.bonusToast) this.ui.bonusToast.classList.add("hidden");
+    this.ui.tourMap.classList.remove("hidden");
+    this.renderTourMap();
+  };
+
+  Game.prototype.closeTourMap = function () {
+    if (this.ui.tourMap) this.ui.tourMap.classList.add("hidden");
+    this.showTitle();
+  };
+
+  Game.prototype.renderTourMap = function () {
+    const self = this;
+    if (!this.ui.tourMapList) return;
+    if (this.ui.tourMapMeta) this.ui.tourMapMeta.textContent = "World Tour " + this.save.tour;
+    if (this.ui.tourMapCash) this.ui.tourMapCash.textContent = "$" + this.save.cash;
+    const frontier = this.save.globalRound;
+    this.ui.tourMapList.innerHTML = "";
+    const tours = Math.max(1, this.save.tour);
+    for (let tour = 1; tour <= tours; tour++) {
+      AC.REGIONS.forEach(function (region, regionIndex) {
+        const block = document.createElement("div");
+        block.className = "tour-alley";
+        block.innerHTML = "<h3>Tour " + tour + " · " + region.name + "</h3>";
+        for (let round = 1; round <= AC.roundsPerRegion(); round++) {
+          const globalRound = (tour - 1) * 14 + regionIndex * 2 + round;
+          const unlocked = globalRound <= frontier;
+          const key = self.roundKey(tour, regionIndex, round);
+          const stars = self.save.bestStars[key] | 0;
+          const best = self.save.bestCash[key] | 0;
+          const btn = document.createElement("button");
+          btn.className = "tour-round";
+          btn.type = "button";
+          btn.disabled = !unlocked;
+          btn.innerHTML =
+            "<span>Round " + round + (unlocked ? "" : " · Locked") +
+            "<br><small>Best $" + best + "</small></span>" +
+            "<span class='tour-round-stars'>" + (unlocked ? ("★".repeat(stars) + "☆".repeat(3 - stars)) : "🔒") + "</span>";
+          if (unlocked) {
+            btn.addEventListener("click", function () {
+              AC.audio.tap();
+              self.startMappedRound(tour, regionIndex, round, globalRound);
+            });
+          }
+          block.appendChild(btn);
+        }
+        self.ui.tourMapList.appendChild(block);
+      });
+    }
+  };
+
+  Game.prototype.startMappedRound = function (tour, regionIndex, roundInRegion, globalRound) {
+    this.shift = {
+      tour: tour,
+      regionIndex: regionIndex,
+      roundInRegion: roundInRegion,
+      globalRound: globalRound,
+    };
+    this.replaying = globalRound < this.save.globalRound;
+    if (this.ui.tourMap) this.ui.tourMap.classList.add("hidden");
+    this.startRound();
+  };
+
   Game.prototype.openShop = function (fromTitle) {
     this.shopFromTitle = !!fromTitle;
     this.shopTab = "equip";
     this.mode = "shop";
+    this.region = AC.regionByIndex(fromTitle ? this.save.regionIndex : this.playRegionIndex());
     this.ui.title.classList.add("hidden");
     this.ui.results.classList.add("hidden");
     this.ui.shop.classList.remove("hidden");
@@ -1846,8 +2149,13 @@
 
   Game.prototype.leaveShop = function () {
     this.shopFromTitle = false;
-    this.advanceProgress();
     this.ui.shop.classList.add("hidden");
+    if (this.replaying) {
+      this.showTitle();
+      return;
+    }
+    this.advanceProgress();
+    this.shift = null;
     this.startRound();
   };
 

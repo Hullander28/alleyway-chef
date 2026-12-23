@@ -37,6 +37,11 @@
       save.unlockedToppings[region.id] = Array.from(tops);
     });
     save.bestStars = raw.bestStars || {};
+    save.bestCash = raw.bestCash || {};
+    save.masteryClaimed = raw.masteryClaimed || {};
+    save.lastDailyDate = raw.lastDailyDate || "";
+    save.dailyStreak = Math.max(0, save.dailyStreak | 0);
+    save.musicMuted = !!save.musicMuted;
     save.tour = Math.max(1, save.tour | 0);
     save.regionIndex = Math.max(0, save.regionIndex | 0);
     save.roundInRegion = Math.max(1, save.roundInRegion | 0);
