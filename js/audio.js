@@ -154,6 +154,24 @@
     });
   }
 
+  function missionComplete() {
+    if (!ensure() || muted) return;
+    [659, 784, 988, 1318].forEach(function (n, i) {
+      setTimeout(function () {
+        tone(n, 0.11, "triangle", 0.16);
+      }, i * 48);
+    });
+  }
+
+  function lastCall() {
+    if (!ensure() || muted) return;
+    [523, 659, 784, 1046, 1318].forEach(function (n, i) {
+      setTimeout(function () {
+        tone(n, 0.1, "square", 0.13);
+      }, i * 42);
+    });
+  }
+
   function startLoop(kind) {
     if (!ensure() || muted) return;
     stopLoop(kind);
@@ -231,6 +249,8 @@
     burnBeep,
     fail,
     unlockSparkle,
+    missionComplete,
+    lastCall,
     syncLoops,
     stopLoops,
   };

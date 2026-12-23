@@ -8,13 +8,13 @@
     { id: "plates", name: "Extra Plate", blurb: "Add a prep plate. Start with 2, max 4.", max: 2, baseCost: 36, costStep: 40, sprite: "assets/foods/burger.webp" },
     { id: "burners", name: "Extra Burner", blurb: "Add a grill or cook slot. Start with 2, max 4.", max: 2, baseCost: 42, costStep: 48, sprite: "assets/foods/prop_chili.webp" },
     { id: "fryers", name: "Extra Fryer", blurb: "Add a fryer or side basket. Start with 1, max 3.", max: 2, baseCost: 40, costStep: 46, sprite: "assets/foods/fries.webp" },
-    { id: "cookSpeed", name: "Burner Speed", blurb: "Grill, blend, and simmer faster.", max: 8, baseCost: 28, costStep: 22, sprite: "assets/foods/prop_chili.webp" },
-    { id: "frySpeed", name: "Fryer Speed", blurb: "Sides finish faster.", max: 8, baseCost: 26, costStep: 20, sprite: "assets/foods/fries.webp" },
+    { id: "cookSpeed", name: "Burner Speed", blurb: "Each level cooks grill and simmer dishes clearly faster.", max: 8, baseCost: 28, costStep: 22, sprite: "assets/foods/prop_chili.webp" },
+    { id: "frySpeed", name: "Fryer Speed", blurb: "Each level finishes sides clearly faster.", max: 8, baseCost: 26, costStep: 20, sprite: "assets/foods/fries.webp" },
     { id: "burnGuard", name: "Warmer / Burn-Guard", blurb: "Ready food waits longer before it burns.", max: 8, baseCost: 32, costStep: 24, sprite: "assets/foods/prop_star.webp" },
     { id: "payout", name: "Ingredient Quality", blurb: "Every topping and dish pays more.", max: 8, baseCost: 30, costStep: 26, sprite: "assets/foods/prop_coin.webp" },
     { id: "flair", name: "Cart Flair", blurb: "Regulars wait longer and tip bigger.", max: 8, baseCost: 26, costStep: 20, sprite: "assets/foods/prop_star.webp" },
     { id: "drinks", name: "Drink Dispenser", blurb: "Add a drink cup. Start with 1, max 3.", max: 2, baseCost: 34, costStep: 38, sprite: "assets/foods/milkshake.webp" },
-    { id: "drinkSpeed", name: "Refill Speed", blurb: "Drinks refill faster.", max: 8, baseCost: 24, costStep: 18, sprite: "assets/foods/milkshake.webp" },
+    { id: "drinkSpeed", name: "Refill Speed", blurb: "Each level refills drinks clearly faster.", max: 8, baseCost: 24, costStep: 18, sprite: "assets/foods/milkshake.webp" },
   ];
 
   const CUSTOMERS = [
@@ -346,30 +346,43 @@
   }
 
   function cashGoal(globalRound, tour, regionIndex) {
-    return Math.round(72 + globalRound * 16 + (tour - 1) * 55 + regionIndex * 6);
+    const base = 72 + globalRound * 16 + (tour - 1) * 55 + regionIndex * 6;
+    if (tour <= 1 && globalRound <= 1) return Math.round(base);
+    const ramp = 1 + Math.min(0.34, (globalRound - 1) * 0.07 + (tour - 1) * 0.06 + regionIndex * 0.015);
+    return Math.round(base * ramp);
   }
 
   function spawnInterval(globalRound, tour) {
-    return Math.max(1.2, 3.2 - globalRound * 0.06 - (tour - 1) * 0.1);
+    if (tour <= 1 && globalRound <= 1) return 3.2;
+    return Math.max(1.15, 2.72 - (globalRound - 2) * 0.11 - (tour - 1) * 0.16);
   }
 
   function patienceBase(globalRound, tour, flair) {
     const raw = 18 - globalRound * 0.16 - (tour - 1) * 0.6;
     let boost = 1;
     if (tour <= 1) {
-      if (globalRound <= 2) boost = 1.38;
-      else if (globalRound <= 4) boost = 1.22;
-      else if (globalRound <= 6) boost = 1.1;
-      else boost = 1.04;
+      if (globalRound <= 1) boost = 1.38;
+      else if (globalRound === 2) boost = 1.2;
+      else if (globalRound <= 4) boost = 1.12;
+      else if (globalRound <= 6) boost = 1.06;
+      else boost = 1.02;
     } else if (tour === 2) {
-      boost = 1.06;
+      boost = 1.04;
     }
     return Math.max(8, raw) * (1 + flair * 0.07) * boost;
   }
 
-  function cookTime(foodItem, speedLevel, qa) {
+  function cookPace(globalRound, tour) {
+    const round = Math.max(1, globalRound || 1);
+    const t = Math.max(1, tour || 1);
+    if (t <= 1 && round <= 1) return 1.14;
+    if (t <= 1 && round === 2) return 1.46;
+    return 1.52 + Math.min(0.22, (round - 3) * 0.03 + (t - 1) * 0.08);
+  }
+
+  function cookTime(foodItem, speedLevel, qa, globalRound, tour) {
     const speed = Math.max(0, Math.min(8, Number(speedLevel) || 0));
-    const t = foodItem.cook / (1 + speed * 0.07);
+    const t = (foodItem.cook * cookPace(globalRound, tour)) / (1 + speed * 0.14);
     return qa ? t * 0.28 : t;
   }
 
@@ -412,7 +425,14 @@
   }
 
   function drinkRefillTime(save, qa) {
-    const t = Math.max(1.1, 3.4 - (save.upgrades.drinkSpeed | 0) * 0.28);
+    const speed = Math.max(0, Math.min(8, save.upgrades.drinkSpeed | 0));
+    const round = Math.max(1, save.globalRound || 1);
+    const tour = Math.max(1, save.tour || 1);
+    let base = 5.2;
+    if (tour <= 1 && round <= 1) base = 3.8;
+    else if (tour <= 1 && round === 2) base = 4.8;
+    else base = 5.2 + Math.min(0.8, (round - 3) * 0.08 + (tour - 1) * 0.25);
+    const t = Math.max(1.35, base - speed * 0.42);
     return qa ? t * 0.35 : t;
   }
 
@@ -473,6 +493,7 @@
   global.AC.cashGoal = cashGoal;
   global.AC.spawnInterval = spawnInterval;
   global.AC.patienceBase = patienceBase;
+  global.AC.cookPace = cookPace;
   global.AC.cookTime = cookTime;
   global.AC.burnWindow = burnWindow;
   global.AC.dishPay = dishPay;

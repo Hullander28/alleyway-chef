@@ -86,7 +86,7 @@ body {
 
 #hud {
   padding: calc(10px + var(--safe-top) * 0.15) 12px 0;
-  gap: 8px;
+  gap: 6px;
 }
 
 .hud-top {
@@ -101,6 +101,25 @@ body {
   height: 28px;
   position: relative;
   overflow: hidden;
+}
+
+.timer-wrap.last-call {
+  border-color: rgba(255, 196, 80, 0.9);
+  box-shadow: 0 0 0 1px rgba(255, 196, 80, 0.45), 0 0 16px rgba(255, 170, 50, 0.55);
+  animation: lastCallPulse 0.9s ease-in-out infinite;
+}
+
+.timer-wrap.last-call #timerFill {
+  background: linear-gradient(90deg, #ffb703, #ffd166) !important;
+}
+
+.timer-wrap.last-call #timerText {
+  color: #fff4cc;
+}
+
+@keyframes lastCallPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
 }
 
 #timerFill {
@@ -241,10 +260,16 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
   font-size: 12px;
   font-weight: 700;
   text-shadow: 0 1px 2px #000;
   padding: 0 4px;
+}
+
+.hud-sub #regionLabel,
+.hud-sub #goalText {
+  flex: 0 0 auto;
 }
 
 #comboText {
@@ -256,6 +281,81 @@ body {
 #comboText.fever {
   color: #ffd166;
   text-shadow: 0 0 8px rgba(255, 180, 60, 0.9);
+}
+
+.mission-strip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.mission-pill {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(18, 12, 16, 0.62);
+  border: 1px solid rgba(255, 236, 200, 0.28);
+  color: #ffe9c2;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1px;
+  text-shadow: 0 1px 2px #000;
+}
+
+.mission-pill.done {
+  color: #b8ffd4;
+  border-color: rgba(124, 255, 178, 0.55);
+  background: rgba(18, 40, 28, 0.7);
+}
+
+.mission-pill.failed {
+  color: #ffb4a8;
+  border-color: rgba(255, 140, 120, 0.45);
+}
+
+.last-call-banner,
+.mission-toast {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+}
+
+.last-call-banner {
+  top: 258px;
+  background: linear-gradient(180deg, #ffe08a, #e0a020);
+  color: #3a2410;
+  animation: bannerPop 1.5s ease forwards;
+}
+
+.mission-toast {
+  top: 258px;
+  background: linear-gradient(180deg, #7cffb2, #2fbf78);
+  color: #12301f;
+  animation: bannerPop 1.6s ease forwards;
+}
+
+@keyframes bannerPop {
+  0% { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.92); }
+  12% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.04); }
+  72% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(0.98); }
 }
 
 #titleScreen,
@@ -485,6 +585,80 @@ body {
   justify-content: center;
   text-align: center;
   gap: 8px;
+  padding-top: 18px;
+}
+
+#resultsCash {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  color: #ffe08a;
+}
+
+#resultsGoal,
+#resultsCombo,
+.results-bonus {
+  margin: 0;
+  font-weight: 700;
+}
+
+.results-bonus {
+  color: #7cffb2;
+}
+
+.results-missions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 340px;
+  margin: 4px auto 0;
+}
+
+.results-mission {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 230, 190, 0.12);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.results-mission.done {
+  border-color: rgba(124, 255, 178, 0.4);
+  color: #d8ffe8;
+}
+
+.results-mission.miss {
+  opacity: 0.62;
+}
+
+.results-nudge {
+  width: 100%;
+  max-width: 340px;
+  margin: 2px auto 0;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.18), rgba(255, 170, 50, 0.08));
+  border: 1px solid rgba(255, 209, 102, 0.4);
+  color: #ffe6b0;
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.results-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  margin: 6px auto 0;
 }
 
 #resultsStars {

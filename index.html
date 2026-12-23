@@ -11,7 +11,7 @@
     <title>Alleyway Chef</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='22' fill='%23d1322c'/%3E%3Cellipse cx='32' cy='22' rx='18' ry='10' fill='%23f4efe6'/%3E%3Ccircle cx='24' cy='36' r='3' fill='%231a1220'/%3E%3Ccircle cx='40' cy='36' r='3' fill='%231a1220'/%3E%3C/svg%3E" />
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='22' fill='%23d1322c'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="css/game.css?v=23" />
+    <link rel="stylesheet" href="css/game.css?v=24" />
   </head>
   <body>
     <div id="app">
@@ -38,10 +38,14 @@
           </div>
           <div class="hud-sub">
             <span id="regionLabel">American · Tour 1 · R1</span>
+            <div id="missionStrip" class="mission-strip" aria-live="polite"></div>
             <span id="goalText">Goal $80</span>
             <span id="comboText"></span>
           </div>
         </div>
+
+        <div id="lastCallBanner" class="last-call-banner hidden">LAST CALL · 2x TIPS!</div>
+        <div id="missionToast" class="mission-toast hidden"></div>
 
         <div id="titleScreen" class="overlay">
           <div class="title-banner">
@@ -72,6 +76,13 @@
           <p id="resultsCash">+$0</p>
           <p id="resultsGoal">Goal $0</p>
           <p id="resultsCombo">Best combo x1</p>
+          <div id="resultsMissions" class="results-missions"></div>
+          <p id="resultsBonus" class="results-bonus"></p>
+          <div id="resultsNudge" class="results-nudge"></div>
+          <div class="results-actions">
+            <button id="resultsShopBtn" class="primary" type="button">Upgrade Shop</button>
+            <button id="resultsContinueBtn" class="secondary" type="button">Continue</button>
+          </div>
         </div>
 
         <div id="shopScreen" class="overlay hidden">
@@ -100,12 +111,12 @@
       </div>
     </div>
 
-    <script src="js/data.js?v=23"></script>
-    <script src="js/save.js?v=23"></script>
-    <script src="js/audio.js?v=23"></script>
-    <script src="js/assets.js?v=23"></script>
-    <script src="js/art.js?v=23"></script>
-    <script src="js/game.js?v=23"></script>
-    <script src="js/main.js?v=23"></script>
+    <script src="js/data.js?v=24"></script>
+    <script src="js/save.js?v=24"></script>
+    <script src="js/audio.js?v=24"></script>
+    <script src="js/assets.js?v=24"></script>
+    <script src="js/art.js?v=24"></script>
+    <script src="js/game.js?v=24"></script>
+    <script src="js/main.js?v=24"></script>
   </body>
 </html>
