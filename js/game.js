@@ -222,6 +222,7 @@
       combo: 0,
       comboTimer: 0,
       maxCombo: 0,
+      fever: 0,
       spawnTimer: 0.3,
       customers: [null, null, null],
       plates: plates,
@@ -265,7 +266,8 @@
     this.ui.timerText.textContent = Math.ceil(r.timeLeft) + "s";
     this.ui.cashText.textContent = "$" + r.cash;
     this.ui.goalText.textContent = "Goal $" + r.goal;
-    this.ui.comboText.textContent = r.combo > 1 ? "x" + r.combo : "";
+    this.ui.comboText.textContent = r.fever > 0 ? "FEVER x" + r.combo : (r.combo > 1 ? "x" + r.combo : "");
+    this.ui.comboText.classList.toggle("fever", r.fever > 0);
     this.ui.starsText.textContent = String(AC.starsForCash(r.cash, r.goal));
     this.ui.regionLabel.textContent = this.region.short + " · Tour " + this.save.tour + " · R" + this.save.roundInRegion;
     if (this.ui.chiliHud) {
@@ -289,7 +291,14 @@
     r.timeLeft -= dt;
     if (r.comboTimer > 0) {
       r.comboTimer -= dt;
-      if (r.comboTimer <= 0) r.combo = 0;
+      if (r.comboTimer <= 0) {
+        r.combo = 0;
+        r.fever = 0;
+      }
+    }
+    if (r.fever > 0) {
+      r.fever -= dt;
+      if (r.fever <= 0) r.fever = 0;
     }
     if (r.flash > 0) r.flash -= dt;
     if (r.plateShake > 0) r.plateShake -= dt;
@@ -304,8 +313,10 @@
       r.spawnTimer = AC.spawnInterval(this.save.globalRound, this.save.tour) * (this.qa ? 0.45 : 1);
     }
     this.updateCustomers(dt);
-    this.updateSlots(r.cook, dt, this.save.upgrades.cookSpeed);
-    this.updateSlots(r.side, dt, this.save.upgrades.frySpeed);
+    const pace = r.fever > 0 ? 1.18 : 1;
+    this.updateSlots(r.cook, dt * pace, this.save.upgrades.cookSpeed);
+    this.updateSlots(r.side, dt * pace, this.save.upgrades.frySpeed);
+    this.spawnCookFx(dt);
     this.updateDrinks(dt);
     this.updateFx(dt);
     this.syncAudioLoops();
@@ -392,6 +403,7 @@
         c.leave = 0.45;
         r.missed += 1;
         r.combo = 0;
+        r.fever = 0;
         AC.audio.fail();
         this.popup(70 + i * 125, 150, "Too slow!", "#ff8a8a");
       }
@@ -433,6 +445,42 @@
       p.life -= dt;
     });
     r.particles = r.particles.filter(function (p) { return p.life > 0; });
+  };
+
+  Game.prototype.spawnCookFx = function (dt) {
+    const r = this.round;
+    if (!r) return;
+    r.fxWait = (r.fxWait || 0) - dt;
+    if (r.fxWait > 0) return;
+    r.fxWait = 0.12;
+    const L = this.layout();
+    L.cook.forEach(function (s) {
+      const item = r.cook[s.i].item;
+      if (!item || item.state === "burnt") return;
+      if (item.state !== "cooking" && item.state !== "warning") return;
+      r.particles.push({
+        x: s.x + (Math.random() * 10 - 5),
+        y: s.y - 16,
+        vx: Math.random() * 10 - 5,
+        vy: -22 - Math.random() * 16,
+        life: item.state === "warning" ? 0.7 : 0.55,
+        r: item.state === "warning" ? 4.2 : 3.4,
+        color: item.state === "warning" ? "rgba(255, 92, 64, 0.9)" : "rgba(255, 248, 230, 0.92)",
+      });
+    });
+    L.side.forEach(function (s) {
+      const item = r.side[s.i].item;
+      if (!item || (item.state !== "cooking" && item.state !== "warning")) return;
+      r.particles.push({
+        x: s.x + (Math.random() * 16 - 8),
+        y: s.y + 6,
+        vx: Math.random() * 8 - 4,
+        vy: -18 - Math.random() * 12,
+        life: 0.45,
+        r: 2.2,
+        color: item.state === "warning" ? "rgba(255, 120, 60, 0.9)" : "rgba(255, 236, 170, 0.9)",
+      });
+    });
   };
 
   Game.prototype.popup = function (x, y, text, color, big) {
@@ -1135,10 +1183,22 @@
     this.round.combo = Math.min(8, (this.round.combo || 0) + 1);
     this.round.comboTimer = 4.2;
     this.round.maxCombo = Math.max(this.round.maxCombo, this.round.combo);
-    const gained = Math.round(pay * (1 + (this.round.combo - 1) * 0.15)) + Math.round(pay * 0.15);
+    let gained = Math.round(pay * (1 + (this.round.combo - 1) * 0.15)) + Math.round(pay * 0.15);
+    if (this.round.fever > 0 || this.round.combo >= 3) gained = Math.round(gained * 1.25);
+    if (customer.vip) {
+      const quick = customer.patience / customer.patienceMax > 0.45;
+      gained += Math.round(pay * (quick ? 0.85 : 0.35));
+      if (quick) this.popup(70 + index * 125, 118, "VIP tip!", "#ffd166", true);
+    }
+    if (this.round.combo >= 3) {
+      this.round.fever = 6;
+      this.popup(195, 168, "COMBO FEVER", "#ffd166", true);
+    } else if (this.round.combo >= 2) {
+      this.popup(195, 168, "Combo x" + this.round.combo, "#7CFFB2", true);
+    }
     this.round.served += 1;
     AC.audio.serveChime();
-    this.popup(70 + index * 125, 140, "Served!", "#ffe08a", true);
+    this.popup(70 + index * 125, 140, "+$" + gained, "#ffe08a", true);
     customer.mood = "happy";
     customer.purse = (customer.purse || 0) + gained;
     if (customer.needed.every(function (n) { return n.done; })) {
@@ -1510,18 +1570,21 @@
     ART.drawTrash(ctx, L.trash.x, L.trash.y, true);
 
     L.cook.forEach(function (s) {
+      const warn = r.cook[s.i].item && r.cook[s.i].item.state === "warning";
       const scale = this.popScale(s.x, s.y);
       ctx.save();
-      ctx.translate(s.x, s.y);
+      ctx.translate(s.x + (warn ? Math.sin(this.t * 28) * 1.8 : 0), s.y);
       ctx.scale(scale, scale);
       ART.drawGrillSlot(ctx, r.cook[s.i], 0, 0, this.t, s.size, this.region);
       ctx.restore();
     }, this);
     L.side.forEach(function (s) {
-      const ready = r.side[s.i].item && (r.side[s.i].item.state === "ready" || r.side[s.i].item.state === "warning");
+      const item = r.side[s.i].item;
+      const ready = item && (item.state === "ready" || item.state === "warning");
+      const warn = item && item.state === "warning";
       const scale = ready ? this.popScale(s.x, s.y) * (1 + Math.sin(this.t * 7) * 0.03) : this.popScale(s.x, s.y);
       ctx.save();
-      ctx.translate(s.x, s.y);
+      ctx.translate(s.x + (warn ? Math.sin(this.t * 28) * 1.8 : 0), s.y);
       ctx.scale(scale, scale);
       ART.drawFryerVat(ctx, r.side[s.i], 0, 0, this.t, s.size, this.region);
       ctx.restore();
@@ -1612,9 +1675,20 @@
     const step = items.length > 1 ? Math.min(icon + gap, (inner - icon) / (items.length - 1)) : 0;
     ctx.save();
     ctx.translate(x, y);
+    if (customer.vip) {
+      ctx.shadowColor = "rgba(255, 196, 64, 0.95)";
+      ctx.shadowBlur = 12;
+    }
     ctx.fillStyle = customer.vip ? "#ffe7a3" : "#fffaf2";
     ART.roundRect(ctx, -w / 2, -28, w, 58, 16);
     ctx.fill();
+    ctx.shadowBlur = 0;
+    if (customer.vip) {
+      ctx.strokeStyle = "#e0b040";
+      ctx.lineWidth = 3;
+      ART.roundRect(ctx, -w / 2, -28, w, 58, 16);
+      ctx.stroke();
+    }
     items.forEach(function (item, i) {
       const ix = -((items.length - 1) * step) / 2 + i * step;
       ART.drawSprite(ctx, item.sprite, ix, -6, icon, icon, { alpha: item.done ? 0.28 : 1 });

@@ -355,7 +355,16 @@
 
   function patienceBase(globalRound, tour, flair) {
     const raw = 18 - globalRound * 0.16 - (tour - 1) * 0.6;
-    return Math.max(8, raw) * (1 + flair * 0.07);
+    let boost = 1;
+    if (tour <= 1) {
+      if (globalRound <= 2) boost = 1.38;
+      else if (globalRound <= 4) boost = 1.22;
+      else if (globalRound <= 6) boost = 1.1;
+      else boost = 1.04;
+    } else if (tour === 2) {
+      boost = 1.06;
+    }
+    return Math.max(8, raw) * (1 + flair * 0.07) * boost;
   }
 
   function cookTime(foodItem, speedLevel, qa) {
