@@ -467,7 +467,12 @@
       unlockedFoods: unlockedFoods,
       unlockedToppings: unlockedToppings,
       bestStars: {},
+      bestCash: {},
+      masteryClaimed: {},
+      lastDailyDate: "",
+      dailyStreak: 0,
       muted: false,
+      musicMuted: false,
       tutorialSeen: false,
       roundsCleared: 0,
     };

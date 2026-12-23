@@ -6,9 +6,11 @@
   let ctx = null;
   let master = null;
   let muted = false;
+  let musicMuted = false;
   let sizzleNode = null;
   let fryNode = null;
   let blendNode = null;
+  let musicNodes = null;
 
   function ensure() {
     if (ctx) return ctx;
@@ -24,16 +26,57 @@
   function unlock() {
     const c = ensure();
     if (c && c.state === "suspended") c.resume().catch(function () {});
+    startMusic();
   }
 
   function setMuted(value) {
     muted = !!value;
     if (master) master.gain.value = muted ? 0 : 0.22;
-    if (muted) stopLoops();
+    if (muted) {
+      stopLoops();
+      stopMusic();
+    } else {
+      startMusic();
+    }
   }
 
   function isMuted() {
     return muted;
+  }
+
+  function stopMusic() {
+    if (!musicNodes) return;
+    musicNodes.forEach(function (node) {
+      try { node.stop(); } catch (err) { /* already stopped */ }
+    });
+    musicNodes = null;
+  }
+
+  function startMusic() {
+    if (!ensure() || muted || musicMuted || musicNodes) return;
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.035;
+    gain.connect(master);
+    const notes = [196, 247, 294];
+    musicNodes = notes.map(function (freq, i) {
+      const osc = ctx.createOscillator();
+      osc.type = i === 2 ? "triangle" : "sine";
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      osc.start(now);
+      return osc;
+    });
+  }
+
+  function setMusicMuted(value) {
+    musicMuted = !!value;
+    if (musicMuted || muted) stopMusic();
+    else startMusic();
+  }
+
+  function isMusicMuted() {
+    return musicMuted;
   }
 
   function envGain(duration, peak) {
@@ -239,6 +282,10 @@
     unlock,
     setMuted,
     isMuted,
+    setMusicMuted,
+    isMusicMuted,
+    startMusic,
+    stopMusic,
     tap,
     sizzleBurst,
     fryBubble,
