@@ -119,6 +119,18 @@
       }
       self.leaveShop();
     });
+    if (this.ui.resultsShopBtn) {
+      this.ui.resultsShopBtn.addEventListener("click", function () {
+        AC.audio.tap();
+        self.openShop();
+      });
+    }
+    if (this.ui.resultsContinueBtn) {
+      this.ui.resultsContinueBtn.addEventListener("click", function () {
+        AC.audio.tap();
+        self.openShop();
+      });
+    }
     this.ui.shopContinue.addEventListener("click", function () {
       AC.audio.tap();
       self.shopFromTitle = false;
@@ -177,6 +189,8 @@
     this.ui.shop.classList.add("hidden");
     this.ui.results.classList.add("hidden");
     this.ui.tutorial.classList.add("hidden");
+    this.hideCallouts();
+    if (this.ui.timerWrap) this.ui.timerWrap.classList.remove("last-call");
     this.region = AC.regionByIndex(this.save.regionIndex);
     this.ui.titleRegion.textContent = "World Tour " + this.save.tour + " · " + this.region.name;
     this.ui.titleCash.textContent = "$" + this.save.cash;
@@ -240,8 +254,17 @@
       plateShake: 0,
       flights: [],
       pops: [],
+      lastCall: false,
+      burned: 0,
+      coinsCollected: 0,
+      vipsServed: 0,
+      feverHit: false,
+      missionBonus: 0,
+      missions: this.buildMissions(),
     };
     this.pressed = null;
+    this.hideCallouts();
+    if (this.ui.timerWrap) this.ui.timerWrap.classList.remove("last-call");
     this.spawnCustomer();
     this.spawnCustomer();
     this.mode = "playing";
@@ -262,14 +285,16 @@
     const r = this.round;
     const pct = Math.max(0, r.timeLeft / r.duration);
     this.ui.timerFill.style.width = pct * 100 + "%";
-    this.ui.timerFill.style.background = pct < 0.22 ? "#ff5d5d" : pct < 0.45 ? "#ffd166" : "#7CFFB2";
+    this.ui.timerFill.style.background = r.lastCall ? "#ffb703" : pct < 0.22 ? "#ff5d5d" : pct < 0.45 ? "#ffd166" : "#7CFFB2";
     this.ui.timerText.textContent = Math.ceil(r.timeLeft) + "s";
-    this.ui.cashText.textContent = "$" + r.cash;
+    this.ui.cashText.textContent = "$" + (r.cash + (r.missionBonus || 0));
     this.ui.goalText.textContent = "Goal $" + r.goal;
     this.ui.comboText.textContent = r.fever > 0 ? "FEVER x" + r.combo : (r.combo > 1 ? "x" + r.combo : "");
     this.ui.comboText.classList.toggle("fever", r.fever > 0);
-    this.ui.starsText.textContent = String(AC.starsForCash(r.cash, r.goal));
-    this.ui.regionLabel.textContent = this.region.short + " · Tour " + this.save.tour + " · R" + this.save.roundInRegion;
+    this.ui.starsText.textContent = String(AC.starsForCash(r.cash + (r.missionBonus || 0), r.goal));
+    if (this.ui.timerWrap) this.ui.timerWrap.classList.toggle("last-call", !!r.lastCall);
+    this.renderMissionStrip();
+    this.ui.regionLabel.textContent = this.region.short + " R" + this.save.roundInRegion;
     if (this.ui.chiliHud) {
       const rush = r.customers.some(function (c) { return c && c.chili && c.leave <= 0; });
       this.ui.chiliHud.classList.toggle("hot", rush);
@@ -289,6 +314,7 @@
   Game.prototype.update = function (dt) {
     const r = this.round;
     r.timeLeft -= dt;
+    if (!r.lastCall && r.timeLeft <= 15) this.triggerLastCall();
     if (r.comboTimer > 0) {
       r.comboTimer -= dt;
       if (r.comboTimer <= 0) {
@@ -336,7 +362,9 @@
   };
 
   Game.prototype.toppingCountForRound = function () {
-    return Math.random() < 0.5 ? 0 : 1;
+    const n = this.save.globalRound;
+    const chance = n <= 1 && this.save.tour <= 1 ? 0.42 : 0.62;
+    return Math.random() < chance ? 1 : 0;
   };
 
   Game.prototype.makeOrderItem = function () {
@@ -355,12 +383,20 @@
     const slot = r.customers.findIndex(function (c, i) { return !c && !r.coins[i]; });
     if (slot < 0) return;
     const n = this.save.globalRound;
+    const tour = this.save.tour;
     let count = 1;
-    if (n >= 2 || this.save.tour > 1) count = Math.random() < 0.4 ? 2 : 1;
-    if (n >= 5 || this.save.tour > 2) count = Math.random() < 0.3 ? 3 : count;
+    if (n <= 1 && tour <= 1) {
+      count = 1;
+    } else if (n === 2 && tour <= 1) {
+      count = Math.random() < 0.52 ? 2 : 1;
+    } else {
+      count = Math.random() < 0.62 ? 2 : 1;
+      if (n >= 4 || tour > 1) count = Math.random() < 0.34 ? 3 : count;
+    }
     const needed = [];
     for (let i = 0; i < count; i++) needed.push(this.makeOrderItem());
-    if (needed.length === 1 && Math.random() < 0.4) {
+    const drinkChance = n <= 1 && tour <= 1 ? 0.34 : 0.5;
+    if (needed.length === 1 && Math.random() < drinkChance) {
       const drink = this.unlockedFoods().find(function (f) { return f.kind === "drink"; });
       if (drink) needed.push({ id: drink.id, food: drink, toppings: [], done: false, sprite: drink.sprite });
     }
@@ -428,8 +464,10 @@
         if (item.readyFor >= item.burnTime * 0.62) item.state = "warning";
         if (item.readyFor >= item.burnTime) {
           item.state = "burnt";
+          self.round.burned = (self.round.burned || 0) + 1;
           AC.audio.burnBeep();
           self.popup(195, 400, "Burnt!", "#ffb4a8");
+          self.refreshMissions(false);
         }
       }
     });
@@ -813,7 +851,7 @@
       food: food,
       state: "cooking",
       elapsed: 0,
-      cookTime: AC.cookTime(food, speed, this.qa),
+      cookTime: AC.cookTime(food, speed, this.qa, this.save.globalRound, this.save.tour),
       burnTime: AC.burnWindow(food, this.save.upgrades.burnGuard, this.qa),
       progress: 0,
       readyFor: 0,
@@ -1190,13 +1228,18 @@
       gained += Math.round(pay * (quick ? 0.85 : 0.35));
       if (quick) this.popup(70 + index * 125, 118, "VIP tip!", "#ffd166", true);
     }
+    if (this.round.lastCall) gained *= 2;
     if (this.round.combo >= 3) {
       this.round.fever = 6;
+      this.round.feverHit = true;
       this.popup(195, 168, "COMBO FEVER", "#ffd166", true);
     } else if (this.round.combo >= 2) {
       this.popup(195, 168, "Combo x" + this.round.combo, "#7CFFB2", true);
     }
     this.round.served += 1;
+    if (customer.needed.every(function (n) { return n.done; }) && customer.vip) {
+      this.round.vipsServed = (this.round.vipsServed || 0) + 1;
+    }
     AC.audio.serveChime();
     this.popup(70 + index * 125, 140, "+$" + gained, "#ffe08a", true);
     customer.mood = "happy";
@@ -1205,6 +1248,7 @@
       customer.leave = 0.45;
       customer.paid = false;
     }
+    this.refreshMissions(false);
   };
 
   Game.prototype.dropCoins = function (index, amount) {
@@ -1215,8 +1259,10 @@
     const pile = this.round.coins[index];
     if (!pile) return false;
     this.round.cash += pile.amount;
+    this.round.coinsCollected = (this.round.coinsCollected || 0) + 1;
     this.round.coins[index] = null;
     AC.audio.cash();
+    this.refreshMissions(false);
     if (this.round.combo >= 2) {
       AC.audio.comboFanfare(this.round.combo);
       haptic([12, 30, 12]);
@@ -1306,17 +1352,238 @@
     if (trashed) this.popup(348, 250, "Trashed", "#ddd");
   };
 
+  Game.prototype.buildMissions = function () {
+    const n = this.save.globalRound;
+    const tour = this.save.tour;
+    const comboNeed = n <= 2 ? 2 : n >= 8 || tour > 1 ? 4 : 3;
+    const orderNeed = n <= 2 ? 4 : n <= 5 ? 5 : 6 + Math.min(2, Math.max(0, tour - 1));
+    const coinNeed = n <= 2 ? 4 : n <= 5 ? 6 : 8;
+    const vipNeed = n <= 3 && tour === 1 ? 1 : 2;
+    const bonus = 6 + Math.min(12, n + (tour - 1) * 2);
+    const pool = [
+      { id: "combo", label: "Hit a " + comboNeed + "x Combo", short: comboNeed + "x Combo", target: comboNeed, bonus: bonus },
+      { id: "orders", label: "Serve " + orderNeed + " Orders", short: "Orders", target: orderNeed, bonus: bonus },
+      { id: "coins", label: "Collect " + coinNeed + " Coins", short: "Coins", target: coinNeed, bonus: bonus },
+      { id: "noburn", label: "Burn Zero Food", short: "No Burns", target: 1, bonus: bonus + 2, endOnly: true },
+    ];
+    if (n >= 2 || tour > 1) {
+      pool.push({
+        id: "vip",
+        label: vipNeed === 1 ? "Serve a VIP" : "Serve " + vipNeed + " VIPs",
+        short: "VIP",
+        target: vipNeed,
+        bonus: bonus + 2,
+      });
+      pool.push({ id: "fever", label: "Trigger Combo Fever", short: "Fever", target: 1, bonus: bonus + 1 });
+    }
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const tmp = pool[i];
+      pool[i] = pool[j];
+      pool[j] = tmp;
+    }
+    const count = n <= 1 ? 2 : 3;
+    return pool.slice(0, count).map(function (mission) {
+      return {
+        id: mission.id,
+        label: mission.label,
+        short: mission.short,
+        target: mission.target,
+        bonus: mission.bonus,
+        endOnly: !!mission.endOnly,
+        progress: 0,
+        done: false,
+        failed: false,
+      };
+    });
+  };
+
+  Game.prototype.missionValue = function (mission) {
+    const r = this.round;
+    if (!r) return 0;
+    if (mission.id === "combo") return r.maxCombo || 0;
+    if (mission.id === "orders") return r.served || 0;
+    if (mission.id === "coins") return r.coinsCollected || 0;
+    if (mission.id === "vip") return r.vipsServed || 0;
+    if (mission.id === "fever") return r.feverHit ? 1 : 0;
+    if (mission.id === "noburn") return (r.burned || 0) > 0 ? 0 : 1;
+    return 0;
+  };
+
+  Game.prototype.refreshMissions = function (allowEnd) {
+    const r = this.round;
+    if (!r || !r.missions) return;
+    const self = this;
+    r.missions.forEach(function (mission) {
+      if (mission.done || mission.failed) return;
+      if (mission.id === "noburn") {
+        if ((r.burned || 0) > 0) {
+          mission.failed = true;
+          mission.progress = 0;
+          return;
+        }
+        if (allowEnd) self.completeMission(mission);
+        return;
+      }
+      mission.progress = Math.min(mission.target, self.missionValue(mission));
+      if (mission.progress >= mission.target) self.completeMission(mission);
+    });
+    this.renderMissionStrip();
+  };
+
+  Game.prototype.completeMission = function (mission) {
+    if (!mission || mission.done) return;
+    mission.done = true;
+    mission.failed = false;
+    mission.progress = mission.target;
+    this.round.missionBonus = (this.round.missionBonus || 0) + mission.bonus;
+    this.save.cash += mission.bonus;
+    this.save.lifetimeCash += mission.bonus;
+    AC.save.persist(this.save);
+    if (this.mode === "playing") {
+      AC.audio.missionComplete();
+      haptic([10, 24, 10]);
+      this.showMissionToast("Mission complete · +$" + mission.bonus);
+      this.popup(195, 268, mission.short + " +$" + mission.bonus, "#7CFFB2", true);
+    }
+  };
+
+  Game.prototype.renderMissionStrip = function () {
+    if (!this.ui.missionStrip || !this.round || !this.round.missions) return;
+    const html = this.round.missions.map(function (mission) {
+      let text = mission.short;
+      if (mission.id === "combo") text = mission.target + "x";
+      else if (mission.id === "orders") text = "Ord";
+      else if (mission.id === "coins") text = "Coin";
+      else if (mission.id === "noburn") text = "No Burn";
+      else if (mission.id === "vip") text = "VIP";
+      else if (mission.id === "fever") text = "Fever";
+      let cls = "mission-pill";
+      if (mission.done) {
+        text += " ✓";
+        cls += " done";
+      } else if (mission.failed) {
+        text += " ✗";
+        cls += " failed";
+      } else if (mission.target > 1) {
+        text += " " + mission.progress + "/" + mission.target;
+      }
+      return "<span class='" + cls + "'>" + text + "</span>";
+    }).join("");
+    if (this._missionHtml !== html) {
+      this._missionHtml = html;
+      this.ui.missionStrip.innerHTML = html;
+    }
+  };
+
+  Game.prototype.renderResultsMissions = function () {
+    const r = this.round;
+    if (!this.ui.resultsMissions) return;
+    const missions = (r && r.missions) || [];
+    this.ui.resultsMissions.innerHTML = missions.map(function (mission) {
+      const state = mission.done ? "done" : "miss";
+      const mark = mission.done ? "✓" : "○";
+      const reward = mission.done ? "+$" + mission.bonus : "Missed";
+      return "<div class='results-mission " + state + "'><span>" + mark + " " + mission.label +
+        "</span><span>" + reward + "</span></div>";
+    }).join("");
+    if (this.ui.resultsBonus) {
+      const bonus = (r && r.missionBonus) || 0;
+      this.ui.resultsBonus.textContent = bonus ? "Mission bonus +$" + bonus : "No mission bonus this shift";
+    }
+  };
+
+  Game.prototype.shopNudge = function (stars, earned, goal) {
+    const cash = this.save.cash;
+    const options = [];
+    const self = this;
+    AC.UPGRADES.forEach(function (up) {
+      const level = self.save.upgrades[up.id] | 0;
+      if (level >= up.max) return;
+      options.push({ name: up.name, cost: AC.upgradeCost(up, level, self.save.tour) });
+    });
+    this.region.toppings.filter(function (t) { return !t.start; }).forEach(function (top) {
+      const have = (self.save.unlockedToppings[self.region.id] || []).indexOf(top.id) !== -1;
+      if (!have) options.push({ name: top.name, cost: AC.unlockCost(top.unlock, self.save.tour) });
+    });
+    this.region.foods.filter(function (f) { return !f.start; }).forEach(function (food) {
+      const have = (self.save.unlockedFoods[self.region.id] || []).indexOf(food.id) !== -1;
+      if (!have) options.push({ name: food.name, cost: AC.unlockCost(food.unlock, self.save.tour) });
+    });
+    options.sort(function (a, b) { return a.cost - b.cost; });
+    const affordable = options.filter(function (item) { return cash >= item.cost; });
+    if (affordable.length) {
+      const pickItem = affordable[0];
+      return "Ready in Shop: " + pickItem.name + " ($" + pickItem.cost + ")!";
+    }
+    if (options.length) {
+      const next = options[0];
+      return "$" + Math.max(0, next.cost - cash) + " away from " + next.name + "!";
+    }
+    const thresholds = AC.starThresholds(goal);
+    if (stars < 1) return "$" + Math.max(0, thresholds.one - earned) + " away from 1 star!";
+    if (stars < 2) return "$" + Math.max(0, thresholds.two - earned) + " away from 2 stars!";
+    if (stars < 3) return "$" + Math.max(0, thresholds.three - earned) + " away from 3 stars!";
+    return "Cart is fully upgraded. Chase a cleaner combo next shift!";
+  };
+
+  Game.prototype.triggerLastCall = function () {
+    if (!this.round || this.round.lastCall) return;
+    this.round.lastCall = true;
+    if (this.ui.timerWrap) this.ui.timerWrap.classList.add("last-call");
+    this.showLastCallBanner();
+    AC.audio.lastCall();
+    haptic([16, 40, 16]);
+  };
+
+  Game.prototype.showLastCallBanner = function () {
+    const el = this.ui.lastCallBanner;
+    if (!el) return;
+    el.classList.remove("hidden");
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = "";
+    clearTimeout(this.lastCallTimer);
+    this.lastCallTimer = setTimeout(function () {
+      el.classList.add("hidden");
+    }, 1500);
+  };
+
+  Game.prototype.showMissionToast = function (text) {
+    const el = this.ui.missionToast;
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove("hidden");
+    el.style.animation = "none";
+    void el.offsetWidth;
+    el.style.animation = "";
+    clearTimeout(this.missionToastTimer);
+    this.missionToastTimer = setTimeout(function () {
+      el.classList.add("hidden");
+    }, 1600);
+  };
+
+  Game.prototype.hideCallouts = function () {
+    clearTimeout(this.lastCallTimer);
+    clearTimeout(this.missionToastTimer);
+    if (this.ui.lastCallBanner) this.ui.lastCallBanner.classList.add("hidden");
+    if (this.ui.missionToast) this.ui.missionToast.classList.add("hidden");
+  };
+
   Game.prototype.endRound = function () {
     if (this.mode !== "playing") return;
     this.mode = "results";
     AC.audio.stopLoops();
     this.collectAllCoins();
+    this.refreshMissions(true);
     const r = this.round;
-    const stars = AC.starsForCash(r.cash, r.goal);
+    const earned = r.cash + (r.missionBonus || 0);
+    const stars = AC.starsForCash(earned, r.goal);
     this.save.cash += r.cash;
     this.save.lifetimeCash += r.cash;
     this.save.roundsCleared += 1;
     AC.save.persist(this.save);
+    this.hideCallouts();
     this.ui.hud.classList.add("hidden");
     this.ui.results.classList.remove("hidden");
     this.ui.resultsStars.innerHTML = "";
@@ -1327,13 +1594,17 @@
       img.className = i < stars ? "star-on" : "star-off";
       this.ui.resultsStars.appendChild(img);
     }
-    this.ui.resultsCash.textContent = "+$" + r.cash;
+    this.ui.resultsCash.textContent = "+$" + earned;
     this.ui.resultsGoal.textContent = "Goal $" + r.goal + " · Served " + r.served;
     this.ui.resultsCombo.textContent = "Best combo x" + Math.max(1, r.maxCombo);
-    const self = this;
-    setTimeout(function () {
-      if (self.mode === "results") self.openShop();
-    }, this.qa ? 250 : 900);
+    this.renderResultsMissions();
+    if (this.ui.resultsNudge) this.ui.resultsNudge.textContent = this.shopNudge(stars, earned, r.goal);
+    if (this.qa) {
+      const self = this;
+      setTimeout(function () {
+        if (self.mode === "results") self.openShop();
+      }, 250);
+    }
   };
 
   Game.prototype.openShop = function (fromTitle) {
@@ -1772,6 +2043,11 @@
       },
       endRound: function () { self.endRound(); },
       openShop: function () { self.openShop(); },
+      setTimeLeft: function (n) {
+        if (self.round) self.round.timeLeft = n;
+      },
+      forceLastCall: function () { self.triggerLastCall(); },
+      missions: function () { return self.round && self.round.missions; },
       buyUpgrade: function (id) { return self.buyUpgrade(id); },
       giveShopCash: function (n) {
         self.save.cash += n;
