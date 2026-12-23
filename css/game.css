@@ -253,6 +253,11 @@ body {
   text-align: right;
 }
 
+#comboText.fever {
+  color: #ffd166;
+  text-shadow: 0 0 8px rgba(255, 180, 60, 0.9);
+}
+
 #titleScreen,
 #shopScreen,
 #resultsScreen,

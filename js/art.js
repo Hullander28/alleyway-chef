@@ -258,17 +258,7 @@
     ctx.fillStyle = "rgba(255,255,255,0.28)";
     ctx.fillRect(oilBox.x + 8, oilBox.y + 6, Math.min(54, oilBox.w - 16), 4);
 
-    fillRound(ctx, 240, 326, 144, 290, 18, "#c5ced8");
-    ctx.fillStyle = "#8e99a6";
-    roundRect(ctx, 254, 588, 116, 18, 8);
-    ctx.fill();
-    ctx.fillStyle = "#eef3f7";
-    roundRect(ctx, 268, 340, 88, 40, 10);
-    ctx.fill();
-    ctx.fillStyle = "#6d7884";
-    ctx.fillRect(304, 378, 16, 56);
-    ctx.fillStyle = "rgba(255,255,255,0.4)";
-    ctx.fillRect(276, 348, 32, 8);
+    drawDrinkMachine(ctx);
 
     const trayY = layout && layout.trayY != null ? layout.trayY : (layout && layout.buttons && layout.buttons[0] ? layout.buttons[0].y - 48 : 628);
     fillRound(ctx, 8, trayY, 374, 204, 18, "rgba(18, 24, 30, 0.62)");
@@ -407,20 +397,102 @@
     ctx.restore();
   }
 
+  function drawDrinkMachine(ctx) {
+    ctx.save();
+    ctx.fillStyle = "rgba(20, 16, 18, 0.28)";
+    roundRect(ctx, 246, 334, 144, 286, 18);
+    ctx.fill();
+    const body = ctx.createLinearGradient(240, 326, 384, 616);
+    body.addColorStop(0, "#f4f7fa");
+    body.addColorStop(0.18, "#c5d0da");
+    body.addColorStop(0.55, "#8e9aa6");
+    body.addColorStop(1, "#5d6874");
+    fillRound(ctx, 240, 326, 144, 290, 18, "#9aa6b2");
+    ctx.fillStyle = body;
+    roundRect(ctx, 240, 326, 144, 290, 18);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 2;
+    roundRect(ctx, 244, 330, 136, 282, 16);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    roundRect(ctx, 252, 336, 18, 250, 8);
+    ctx.fill();
+
+    const head = ctx.createLinearGradient(262, 338, 362, 392);
+    head.addColorStop(0, "#ffffff");
+    head.addColorStop(0.45, "#d5dee6");
+    head.addColorStop(1, "#7d8996");
+    ctx.fillStyle = head;
+    roundRect(ctx, 262, 338, 100, 46, 12);
+    ctx.fill();
+    ctx.fillStyle = "#c4452d";
+    roundRect(ctx, 274, 346, 76, 10, 5);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.fillRect(278, 348, 28, 3);
+
+    ctx.fillStyle = "#6d7884";
+    roundRect(ctx, 304, 382, 16, 28, 4);
+    ctx.fill();
+    ctx.fillStyle = "#eef3f7";
+    ctx.beginPath();
+    ctx.moveTo(300, 408);
+    ctx.lineTo(324, 408);
+    ctx.lineTo(318, 422);
+    ctx.lineTo(306, 422);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.fillRect(308, 386, 4, 22);
+
+    const tray = ctx.createLinearGradient(254, 572, 254, 604);
+    tray.addColorStop(0, "#4d5864");
+    tray.addColorStop(1, "#2c343c");
+    ctx.fillStyle = tray;
+    roundRect(ctx, 254, 574, 116, 28, 8);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, 258, 578, 108, 18, 6);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    for (let i = 0; i < 5; i++) ctx.fillRect(266 + i * 20, 584, 12, 3);
+    ctx.restore();
+  }
+
   function drawTrash(ctx, x, y, hot) {
     ctx.save();
     ctx.translate(x, y);
-    fillRound(ctx, -22, -16, 44, 42, 8, hot ? "#9aa3ad" : "#7d8792");
-    ctx.fillStyle = "#d5dde6";
-    roundRect(ctx, -18, -20, 36, 10, 4);
+    ctx.fillStyle = "rgba(16, 12, 14, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(1, 18, 20, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#2c333c";
-    roundRect(ctx, -14, -8, 28, 22, 4);
+    const body = ctx.createLinearGradient(-20, -8, 20, 22);
+    body.addColorStop(0, hot ? "#e7eef4" : "#d5dee6");
+    body.addColorStop(0.45, "#9aa6b2");
+    body.addColorStop(1, "#5c6772");
+    ctx.fillStyle = body;
+    roundRect(ctx, -20, -8, 40, 30, 7);
     ctx.fill();
-    ctx.fillStyle = "#fff6e8";
-    ctx.font = "bold 8px Trebuchet MS, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("TRASH", 0, 22);
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, -18, -6, 36, 26, 6);
+    ctx.stroke();
+    const lid = ctx.createLinearGradient(-22, -22, 22, -8);
+    lid.addColorStop(0, "#f7fbff");
+    lid.addColorStop(1, "#8b97a3");
+    ctx.fillStyle = lid;
+    roundRect(ctx, -22, -20, 44, 14, 6);
+    ctx.fill();
+    ctx.fillStyle = "#6d7884";
+    roundRect(ctx, -8, -24, 16, 6, 3);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.fillRect(-16, -17, 14, 3);
+    ctx.fillStyle = "#2a3138";
+    roundRect(ctx, -12, -4, 24, 16, 4);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -456,17 +528,57 @@
   function drawToppingBadge(ctx, topping, x, y, r) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = topping.color || "#f2c14e";
+    ctx.arc(x, y, r + 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#fffaf2";
     ctx.fill();
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "rgba(40,20,10,0.45)";
+    ctx.strokeStyle = "rgba(80, 50, 30, 0.35)";
     ctx.stroke();
-    ctx.fillStyle = topping.color === "#f4efe6" || topping.color === "#fff6e8" ? "#3a2410" : "#fff";
-    ctx.font = "bold " + Math.max(7, r - 1) + "px Trebuchet MS, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(topping.name.slice(0, 2), x, y + 0.5);
+    const sprite = topping.id === "cheese" ? "assets/foods/topping_cheese.webp"
+      : topping.id === "chili" ? "assets/foods/topping_chili.webp" : null;
+    if (sprite && image(sprite)) {
+      drawSprite(ctx, sprite, x, y, r * 2.1, r * 2.1);
+    } else {
+      drawToppingIcon(ctx, topping, x, y, r);
+    }
+    ctx.restore();
+  }
+
+  function drawToppingIcon(ctx, topping, x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    const id = topping.id;
+    if (id === "egg") {
+      ctx.fillStyle = "#fff6e8";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.85, r * 0.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f2c14e";
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (id === "whip") {
+      ctx.fillStyle = "#fffaf2";
+      ctx.beginPath();
+      ctx.arc(-r * 0.25, r * 0.1, r * 0.42, 0, Math.PI * 2);
+      ctx.arc(r * 0.22, r * 0.05, r * 0.38, 0, Math.PI * 2);
+      ctx.arc(0, -r * 0.28, r * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (id === "granola" || id === "slaw") {
+      ctx.fillStyle = topping.color || "#c9843a";
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(-r * 0.55 + (i % 2) * r * 0.45, -r * 0.4 + Math.floor(i / 2) * r * 0.45, r * 0.38, r * 0.28);
+      }
+    } else {
+      ctx.fillStyle = topping.color || "#d7263d";
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.08, r * 0.7, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.18, -r * 0.12, r * 0.22, r * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -572,7 +684,11 @@
     }
     if (slot.item) {
       const stage = cookStage(slot.item);
-      if (stage === "ready") {
+      if (slot.item.state === "warning") {
+        const pulse = 0.45 + Math.sin(t * 10) * 0.35;
+        ctx.shadowColor = "rgba(255, 64, 40, " + pulse + ")";
+        ctx.shadowBlur = 18;
+      } else if (stage === "ready") {
         ctx.shadowColor = "rgba(255, 214, 90, 0.9)";
         ctx.shadowBlur = 10;
       }
@@ -584,7 +700,7 @@
       ctx.restore();
       ctx.shadowBlur = 0;
       ctx.lineWidth = 3;
-      ctx.strokeStyle = stage === "burnt" ? "#444" : stage === "ready" ? "#7CFFB2" : slot.item.state === "warning" ? "#ff9f1c" : "#ffe08a";
+      ctx.strokeStyle = stage === "burnt" ? "#444" : slot.item.state === "warning" ? "#ff4d3a" : stage === "ready" ? "#7CFFB2" : "#ffe08a";
       ctx.beginPath();
       ctx.arc(0, 0, s * 0.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
       ctx.stroke();
@@ -605,15 +721,23 @@
     if (basket && !slot.item) {
       drawSprite(ctx, "assets/foods/basket_empty.webp", 0, 8 + lift, s * 1.22, s * 1.28);
     }
-    if (cooking) {
-      ctx.fillStyle = "rgba(255, 248, 220, 0.85)";
-      for (let i = 0; i < 6; i++) {
-        const bx = -s * 0.28 + ((i * 7 + t * 22) % (s * 0.56));
-        const by = s * 0.18 - ((t * 16 + i * 6) % 12);
+    if (cooking || (slot.item && slot.item.state === "warning")) {
+      ctx.fillStyle = slot.item && slot.item.state === "warning" ? "rgba(255, 120, 70, 0.9)" : "rgba(255, 248, 220, 0.9)";
+      for (let i = 0; i < 9; i++) {
+        const bx = -s * 0.32 + ((i * 8 + t * 26) % (s * 0.64));
+        const by = s * 0.22 - ((t * 20 + i * 7) % 16);
         ctx.beginPath();
-        ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
+        ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+    if (slot.item && slot.item.state === "warning") {
+      const pulse = 0.4 + Math.sin(t * 10) * 0.35;
+      ctx.strokeStyle = "rgba(255, 64, 40, " + pulse + ")";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 2, s * 0.52, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     if (slot.item) {
