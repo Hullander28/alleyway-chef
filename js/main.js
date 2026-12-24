@@ -96,4 +96,10 @@
   const game = new window.AC.Game(canvas, ui);
   window.AlleywayChef = game.debug();
   window.AlleywayChef.game = game;
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  }
 })();
