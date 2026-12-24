@@ -41,7 +41,7 @@
     chili: "assets/foods/prop_chili.webp",
     chef: "assets/characters/chef.webp",
     cat: "assets/characters/cat_mascot.webp",
-    title: "assets/backgrounds/bg_title.webp?v=28",
+    title: "assets/backgrounds/bg_title.webp?v=29",
   };
 
   function sprite(name) {
