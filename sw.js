@@ -1,20 +1,22 @@
 /* Alleyway Chef — versioned offline shell */
-const CACHE = "alleyway-chef-v29";
+const CACHE = "alleyway-chef-v30";
 const PRECACHE = [
   "./",
   "./index.html",
-  "./manifest.webmanifest?v=29",
-  "./css/game.css?v=29",
-  "./js/data.js?v=29",
-  "./js/save.js?v=29",
-  "./js/audio.js?v=29",
-  "./js/assets.js?v=29",
-  "./js/art.js?v=29",
-  "./js/game.js?v=29",
-  "./js/main.js?v=29",
+  "./manifest.webmanifest?v=30",
+  "./css/game.css?v=30",
+  "./js/data.js?v=30",
+  "./js/save.js?v=30",
+  "./js/audio.js?v=30",
+  "./js/assets.js?v=30",
+  "./js/art.js?v=30",
+  "./js/game.js?v=30",
+  "./js/main.js?v=30",
+  "./mobile-monetization-config.js?v=30",
+  "./mobile-monetization.js?v=30",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
-  "./assets/backgrounds/bg_title.webp?v=29",
+  "./assets/backgrounds/bg_title.webp?v=30",
 ];
 
 self.addEventListener("install", function (event) {

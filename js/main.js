@@ -90,6 +90,11 @@
     resetConfirm: $("resetConfirm"),
     resetCancel: $("resetCancel"),
     resetConfirmBtn: $("resetConfirmBtn"),
+    landTray: $("landTray"),
+    iapBlock: $("iapBlock"),
+    iapPrice: $("iapPrice"),
+    removeAdsBtn: $("removeAdsBtn"),
+    restorePurchasesBtn: $("restorePurchasesBtn"),
   };
 
   const canvas = $("game");

@@ -12,10 +12,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Alleyway Chef" />
     <title>Alleyway Chef</title>
-    <link rel="manifest" href="manifest.webmanifest?v=29" />
+    <link rel="manifest" href="manifest.webmanifest?v=30" />
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png" />
-    <link rel="stylesheet" href="css/game.css?v=29" />
+    <link rel="stylesheet" href="css/game.css?v=30" />
   </head>
   <body>
     <div id="app">
@@ -99,6 +99,8 @@
           </div>
         </div>
 
+        <div id="landTray" class="land-tray hidden" aria-label="Ingredient tray"></div>
+
         <div id="resultsScreen" class="overlay hidden">
           <div class="results-card">
             <h2 id="resultsTitle">Shift Complete!</h2>
@@ -169,6 +171,11 @@
               <span>Music</span>
               <i class="toggle-switch on" id="musicToggle"></i>
             </button>
+            <div id="iapBlock" class="iap-block hidden">
+              <p id="iapPrice" class="iap-price">Remove Ads $6.99 one-time</p>
+              <button id="removeAdsBtn" class="secondary" type="button">Remove Ads ($6.99)</button>
+              <button id="restorePurchasesBtn" class="title-shop" type="button">Restore Purchases</button>
+            </div>
             <button id="resetBtn" class="danger" type="button">Reset progress</button>
             <div id="resetConfirm" class="reset-confirm hidden">
               <p>Reset all Alleyway Chef progress?</p>
@@ -217,12 +224,14 @@
       </div>
     </div>
 
-    <script src="js/data.js?v=29"></script>
-    <script src="js/save.js?v=29"></script>
-    <script src="js/audio.js?v=29"></script>
-    <script src="js/assets.js?v=29"></script>
-    <script src="js/art.js?v=29"></script>
-    <script src="js/game.js?v=29"></script>
-    <script src="js/main.js?v=29"></script>
+    <script src="js/data.js?v=30"></script>
+    <script src="js/save.js?v=30"></script>
+    <script src="js/audio.js?v=30"></script>
+    <script src="js/assets.js?v=30"></script>
+    <script src="js/art.js?v=30"></script>
+    <script src="js/game.js?v=30"></script>
+    <script src="js/main.js?v=30"></script>
+    <script src="mobile-monetization-config.js?v=30"></script>
+    <script src="mobile-monetization.js?v=30"></script>
   </body>
 </html>

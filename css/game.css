@@ -6,6 +6,8 @@
   --red: #d1322c;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bot: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 * {
@@ -35,7 +37,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--safe-top) 0 var(--safe-bot);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bot) var(--safe-left);
   overflow: hidden;
 }
 
@@ -50,7 +52,7 @@ body {
   border-radius: 0;
 }
 
-@media (min-width: 520px) {
+@media (min-width: 520px) and (min-height: 700px) {
   #stage {
     width: min(430px, 100vw);
     height: min(calc(100dvh - 24px), 932px);
@@ -726,12 +728,18 @@ body {
 }
 
 .shop-scroll {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-bottom: 12px;
+  padding-bottom: 18px;
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  contain: paint;
+  clip-path: inset(0);
 }
 
 #upgradeList,
@@ -755,8 +763,6 @@ body {
   text-align: left;
   font-family: inherit;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 
 .shop-card.ready {
@@ -891,7 +897,10 @@ body {
   flex-direction: column;
   gap: 8px;
   padding: 14px 0 2px;
-  background: linear-gradient(180deg, rgba(16, 12, 20, 0), rgba(16, 12, 20, 0.92) 28%);
+  position: relative;
+  z-index: 4;
+  flex: 0 0 auto;
+  background: #100c14;
 }
 
 #nextRoundBtn {
@@ -992,17 +1001,19 @@ body {
 }
 
 #tutorial {
-  justify-content: flex-end;
-  background: rgba(8, 6, 10, 0.45);
+  justify-content: flex-start;
+  padding-top: 92px;
+  background: rgba(8, 6, 10, 0.28);
 }
 
 .tutorial-card {
   background: #fff6e8;
   color: #2a1810;
   border-radius: 20px;
-  padding: 16px;
+  padding: 14px 16px;
   font-weight: 700;
   line-height: 1.4;
+  margin: 0 12px;
 }
 
 #settingsModal {
@@ -1321,4 +1332,226 @@ body {
 
 #bonusToast {
   top: 92px;
+}
+
+.iap-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.iap-price {
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
+  color: #ffe08a;
+}
+
+#landTray {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: none;
+  gap: 8px;
+  padding: 8px 10px calc(8px + var(--safe-bot));
+  background: linear-gradient(180deg, rgba(10, 8, 14, 0), rgba(10, 8, 14, 0.92) 28%, #0c0910 100%);
+  pointer-events: none;
+}
+
+#landTray .land-tray-btn {
+  pointer-events: auto;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 64px;
+  border: 1px solid rgba(255, 236, 200, 0.22);
+  border-radius: 16px;
+  background: rgba(18, 24, 30, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+#landTray .land-tray-btn img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+body.landscape #landTray:not(.hidden) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+body.landscape #hud {
+  padding-left: calc(10px + var(--safe-left));
+  padding-right: calc(10px + var(--safe-right));
+}
+
+body.landscape .hud-top {
+  gap: 6px;
+}
+
+body.landscape .mission-pill {
+  max-width: 120px;
+}
+
+body.landscape #titleScreen,
+body.landscape #shopScreen,
+body.landscape #resultsScreen,
+body.landscape #settingsModal,
+body.landscape #pauseModal,
+body.landscape #tourMap,
+body.landscape #tutorial {
+  padding-left: calc(16px + var(--safe-left));
+  padding-right: calc(16px + var(--safe-right));
+}
+
+body.landscape #titleScreen {
+  padding-top: calc(10px + var(--safe-top));
+  padding-bottom: calc(10px + var(--safe-bot));
+}
+
+body.landscape .title-dock {
+  padding-top: 8px;
+}
+
+body.landscape .brand {
+  font-size: clamp(26px, 6vh, 36px);
+}
+
+body.landscape .tag {
+  margin: 2px 0 8px;
+}
+
+body.landscape .title-actions {
+  flex-direction: row;
+}
+
+body.landscape .title-actions .primary,
+body.landscape .title-actions .title-shop {
+  flex: 1;
+}
+
+body.landscape .daily-bonus {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+}
+
+body.landscape #tutorial {
+  padding-top: 64px;
+  justify-content: flex-start;
+}
+
+body.landscape .tutorial-card {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+body.landscape .settings-card,
+body.landscape .results-card,
+body.landscape .pause-card {
+  max-height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bot));
+  overflow: auto;
+  gap: 6px;
+  padding: 12px;
+}
+
+body.landscape .settings-card h2,
+body.landscape .pause-card h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+body.landscape .toggle-row,
+body.landscape .settings-card .primary,
+body.landscape .settings-card .secondary,
+body.landscape .settings-card .title-shop,
+body.landscape .settings-card .danger,
+body.landscape .pause-card .primary,
+body.landscape .pause-card .title-shop,
+body.landscape .pause-card .danger {
+  min-height: 40px;
+}
+
+body.landscape #settingsModal,
+body.landscape #pauseModal {
+  justify-content: center;
+  overflow: auto;
+}
+
+body.landscape #settingsModal,
+body.landscape #pauseModal,
+body.landscape #resultsScreen {
+  background: rgba(8, 6, 12, 0.94);
+}
+
+body.landscape .last-call-banner,
+body.landscape .mission-toast {
+  top: 58px;
+}
+
+body.landscape #shopScreen {
+  padding-top: calc(8px + var(--safe-top));
+  padding-bottom: calc(8px + var(--safe-bot));
+}
+
+body.landscape .shop-tabs {
+  margin: 8px 0 6px;
+}
+
+body.landscape .shop-card {
+  min-height: 60px;
+}
+
+body.landscape #resultsScreen {
+  overflow: auto;
+  justify-content: flex-start;
+  padding-top: calc(8px + var(--safe-top));
+  padding-bottom: calc(8px + var(--safe-bot));
+}
+
+body.landscape .results-card {
+  margin: 0 auto;
+  padding: 10px 12px;
+  gap: 4px;
+}
+
+body.landscape .results-stars img {
+  width: 28px;
+  height: 28px;
+}
+
+body.landscape #resultsCash {
+  font-size: 22px;
+}
+
+body.landscape .results-mission,
+body.landscape .results-nudge {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+body.landscape .results-actions {
+  flex-direction: row;
+  max-width: none;
+}
+
+body.landscape .results-actions .title-shop,
+body.landscape .results-actions .primary {
+  flex: 1;
+  min-height: 44px;
+}
+
+#settingsModal,
+#pauseModal {
+  background: rgba(8, 6, 12, 0.92);
+}
+
+#pauseModal .pause-card {
+  max-height: calc(100% - 8px);
+  overflow: auto;
 }
