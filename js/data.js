@@ -41,7 +41,7 @@
     chili: "assets/foods/prop_chili.webp",
     chef: "assets/characters/chef.webp",
     cat: "assets/characters/cat_mascot.webp",
-    title: "assets/backgrounds/bg_title.webp?v=29",
+    title: "assets/backgrounds/bg_title.webp?v=30",
   };
 
   function sprite(name) {
@@ -53,7 +53,7 @@
   }
 
   function dish(id, name, spriteName, pay, cook, extra) {
-    return Object.assign(
+    const item = Object.assign(
       {
         id: id,
         name: name,
@@ -70,7 +70,12 @@
       },
       extra || {}
     );
+    if (item.unlock > 0) item.start = false;
+    return item;
   }
+
+  const REMOVE_ADS_PRICE = "$6.99";
+  const APP_PRICE_LABEL = "Free";
 
   const REGIONS = [
     {
@@ -140,7 +145,7 @@
         dish("elote", "Elote", "elote.webp", 14, 3.0, { cookable: "corn" }),
         dish("quesadilla", "Quesadilla", "quesadilla.webp", 16, 3.0, { base: "shell", cookable: "quesaFill" }),
         dish("churro", "Churro", "churros.webp", 13, 3.0, { kind: "side", station: "side" }),
-        dish("nachos", "Loaded Fries", "loaded_fries.webp", 20, 3.0, { kind: "side", station: "side", start: false, unlock: 58 }),
+        dish("nachos", "Loaded Fries", "loaded_fries.webp", 20, 3.0, { kind: "side", station: "side", unlock: 58 }),
         dish("horchata", "Horchata", "milkshake.webp", 12, 1.2, { kind: "drink", station: "blend" }),
       ],
     },
@@ -161,7 +166,7 @@
         { id: "greenBase", name: "Green Base", dish: "detox", station: "cook" },
         { id: "pbBase", name: "PB Base", dish: "pbbanana", station: "cook" },
       ],
-      sides: [{ id: "acai", name: "Acai Bowl", dish: "acai", station: "side", unlock: 52 }],
+      sides: [{ id: "acai", name: "Acai Bowl", dish: "acai", station: "side" }],
       drinkName: "Juice",
       drinkSprite: "smoothie_berry.webp",
       drinks: [{ id: "juice", name: "Juice", dish: "juice", station: "blend" }],
@@ -174,7 +179,7 @@
         dish("mango", "Mango-Pineapple", "smoothie_mango.webp", 15, 3.0, { base: "cup", cookable: "mangoBase" }),
         dish("detox", "Green Detox", "smoothie_green.webp", 14, 3.0, { base: "cup", cookable: "greenBase" }),
         dish("pbbanana", "PB-Banana", "smoothie_pb.webp", 16, 3.0, { base: "cup", cookable: "pbBase" }),
-        dish("acai", "Acai Bowl", "acai_bowl.webp", 18, 3.0, { kind: "side", station: "side" }),
+        dish("acai", "Acai Bowl", "acai_bowl.webp", 18, 3.0, { kind: "side", station: "side", unlock: 52 }),
         dish("juice", "Juice", "smoothie_mango.webp", 11, 1.2, { kind: "drink", station: "blend" }),
       ],
     },
@@ -510,4 +515,6 @@
   global.AC.drinkCount = drinkCount;
   global.AC.drinkRefillTime = drinkRefillTime;
   global.AC.defaultSave = defaultSave;
+  global.AC.REMOVE_ADS_PRICE = REMOVE_ADS_PRICE;
+  global.AC.APP_PRICE_LABEL = APP_PRICE_LABEL;
 })(window);

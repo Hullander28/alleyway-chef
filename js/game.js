@@ -205,6 +205,18 @@
         self.setShopTab("foods");
       });
     }
+    if (this.ui.removeAdsBtn) {
+      this.ui.removeAdsBtn.addEventListener("click", function () {
+        AC.audio.tap();
+        if (window.CrucibleMonetization) window.CrucibleMonetization.purchaseRemoveAds();
+      });
+    }
+    if (this.ui.restorePurchasesBtn) {
+      this.ui.restorePurchasesBtn.addEventListener("click", function () {
+        AC.audio.tap();
+        if (window.CrucibleMonetization) window.CrucibleMonetization.restorePurchases();
+      });
+    }
   };
 
   Game.prototype.resize = function () {
@@ -214,10 +226,16 @@
     this.canvas.height = Math.floor(rect.height * this.dpr);
     this.canvas.style.width = rect.width + "px";
     this.canvas.style.height = rect.height + "px";
-    this.scale = Math.min(rect.width / W, rect.height / H);
+    this.landscape = rect.width > rect.height + 24;
+    document.body.classList.toggle("landscape", this.landscape);
+    const trayReserve = this.landscape && this.mode === "playing" ? 86 : 0;
+    const availH = Math.max(160, rect.height - trayReserve);
+    const fitH = this.landscape && this.mode === "playing" ? 648 : H;
+    this.scale = Math.min(rect.width / W, availH / fitH);
     this.ox = (rect.width - W * this.scale) / 2;
-    this.oy = (rect.height - H * this.scale) / 2;
+    this.oy = this.landscape && this.mode === "playing" ? 8 : (availH - H * this.scale) / 2;
     this.ctx.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, this.dpr * this.ox, this.dpr * this.oy);
+    this.syncLandTray();
   };
 
   Game.prototype.toLocal = function (ev) {
@@ -289,7 +307,22 @@
     this.ui.settingsCash.textContent = "$" + this.save.cash;
     this.ui.settingsTour.textContent = "World Tour " + this.save.tour + " · " + AC.regionByIndex(this.save.regionIndex).name;
     this.syncMuteButton();
+    this.syncIapUi();
     if (this.ui.resetConfirm) this.ui.resetConfirm.classList.add("hidden");
+  };
+
+  Game.prototype.syncIapUi = function () {
+    const price = (window.CrucibleMonetization && window.CrucibleMonetization.priceLabel)
+      ? window.CrucibleMonetization.priceLabel()
+      : (AC.REMOVE_ADS_PRICE || "$6.99");
+    if (this.ui.iapPrice) this.ui.iapPrice.textContent = "Remove Ads " + price + " one-time";
+    if (this.ui.removeAdsBtn) this.ui.removeAdsBtn.textContent = "Remove Ads (" + price + ")";
+    const native = window.CrucibleMonetization && window.CrucibleMonetization.isNative && window.CrucibleMonetization.isNative();
+    const qaIap = new URLSearchParams(window.location.search).get("iap") === "1";
+    const show = !!(native || qaIap);
+    if (this.ui.iapBlock) this.ui.iapBlock.classList.toggle("hidden", !show);
+    const removed = window.CrucibleMonetization && window.CrucibleMonetization.isAdsRemoved && window.CrucibleMonetization.isAdsRemoved();
+    if (this.ui.removeAdsBtn) this.ui.removeAdsBtn.classList.toggle("hidden", !!removed);
   };
 
   Game.prototype.showTitle = function () {
@@ -298,6 +331,7 @@
     this.round = null;
     AC.audio.stopLoops();
     this.ui.hud.classList.add("hidden");
+    if (this.ui.landTray) this.ui.landTray.classList.add("hidden");
     this.ui.title.classList.remove("hidden");
     this.ui.shop.classList.add("hidden");
     this.ui.results.classList.add("hidden");
@@ -439,6 +473,7 @@
     if (this.ui.tourMap) this.ui.tourMap.classList.add("hidden");
     this.ui.hud.classList.remove("hidden");
     if (!this.save.tutorialSeen) this.ui.tutorial.classList.remove("hidden");
+    this.resize();
     this.updateHud();
   };
 
@@ -465,6 +500,7 @@
       const goalPct = Math.max(0, Math.min(1, (r.cash + (r.missionBonus || 0)) / Math.max(1, r.goal)));
       this.ui.goalFill.style.width = goalPct * 100 + "%";
     }
+    this.syncLandTray();
     if (this.ui.chiliHud) {
       const rush = r.customers.some(function (c) { return c && c.chili && c.leave <= 0; });
       this.ui.chiliHud.classList.toggle("hot", rush);
@@ -880,6 +916,68 @@
       buttons: buttons,
       trayY: trayY,
     };
+  };
+
+  Game.prototype.buttonSprite = function (item) {
+    const food = item.dish ? AC.foodById(this.region, item.dish) : null;
+    let sprite = food && food.sprite;
+    if (item.id === "burgerbun") sprite = "assets/foods/bun_burger.webp";
+    else if (item.id === "dogbun") sprite = "assets/foods/bun_hotdog.webp";
+    else if (item.id === "patty") sprite = "assets/foods/patty_raw.webp";
+    else if (item.id === "dog") sprite = "assets/foods/frank_raw.webp";
+    else if (item.id === "fries" || item.dish === "fries") sprite = "assets/foods/fries.webp";
+    else if (item.id === "rings" || item.dish === "rings") sprite = "assets/foods/onion_rings.webp";
+    else if (item.id === "cheese") sprite = "assets/foods/topping_cheese.webp";
+    else if (item.id === "chili") sprite = "assets/foods/topping_chili.webp";
+    return sprite;
+  };
+
+  Game.prototype.syncLandTray = function () {
+    const tray = this.ui.landTray;
+    if (!tray) return;
+    const show = this.landscape && this.mode === "playing" && this.round && !this.paused;
+    tray.classList.toggle("hidden", !show);
+    if (!show) {
+      tray.innerHTML = "";
+      return;
+    }
+    const buttons = this.layout().buttons;
+    const key = buttons.map(function (b) { return b.item.id; }).join("|");
+    if (tray.dataset.key === key && tray.childElementCount === buttons.length) return;
+    tray.dataset.key = key;
+    tray.innerHTML = "";
+    const self = this;
+    buttons.forEach(function (b) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "land-tray-btn";
+      btn.dataset.item = b.item.id;
+      btn.setAttribute("aria-label", b.item.name || b.item.id);
+      const sprite = self.buttonSprite(b.item);
+      if (sprite) {
+        const img = document.createElement("img");
+        img.src = sprite;
+        img.alt = "";
+        btn.appendChild(img);
+      } else {
+        btn.textContent = b.item.name || b.item.id;
+      }
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (self.mode !== "playing" || self.paused) return;
+        if (!self.ui.tutorial.classList.contains("hidden")) {
+          self.ui.tutorial.classList.add("hidden");
+          self.save.tutorialSeen = true;
+          AC.save.persist(self.save);
+        }
+        AC.audio.tap();
+        self.pressed = b.item.id;
+        haptic(8);
+        self.tapButton(b);
+      });
+      tray.appendChild(btn);
+    });
   };
 
   Game.prototype.hit = function (x, y, cx, cy, r) {
@@ -1774,6 +1872,8 @@
     AC.save.persist(this.save);
     this.hideCallouts();
     this.ui.hud.classList.add("hidden");
+    this.ui.tutorial.classList.add("hidden");
+    if (this.ui.landTray) this.ui.landTray.classList.add("hidden");
     this.ui.results.classList.remove("hidden");
     if (this.ui.resultsTitle) this.ui.resultsTitle.textContent = stars > 0 ? "Shift Complete!" : "Shift Failed";
     this.ui.resultsStars.innerHTML = "";
@@ -1834,13 +1934,16 @@
     if (this.mode !== "playing" || this.paused) return;
     this.paused = true;
     AC.audio.stopLoops();
+    this.hideCallouts();
     if (this.ui.pauseModal) this.ui.pauseModal.classList.remove("hidden");
     this.syncMuteButton();
+    this.syncLandTray();
   };
 
   Game.prototype.resumeGame = function () {
     this.paused = false;
     if (this.ui.pauseModal) this.ui.pauseModal.classList.add("hidden");
+    this.syncLandTray();
   };
 
   Game.prototype.syncDailyBonus = function () {
@@ -1961,6 +2064,8 @@
     this.region = AC.regionByIndex(fromTitle ? this.save.regionIndex : this.playRegionIndex());
     this.ui.title.classList.add("hidden");
     this.ui.results.classList.add("hidden");
+    this.ui.hud.classList.add("hidden");
+    if (this.ui.landTray) this.ui.landTray.classList.add("hidden");
     this.ui.shop.classList.remove("hidden");
     this.renderShop();
     const scroller = this.ui.shop.querySelector(".shop-scroll");
@@ -1992,7 +2097,7 @@
     if (state === "maxed") return "<span class='shop-buy maxed'>MAXED</span>";
     if (state === "owned") return "<span class='shop-buy owned'>OWNED</span>";
     const afford = state === "ready" ? " ready" : " locked";
-    return "<span class='shop-buy" + afford + "'><img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>" + cost + "</span>";
+    return "<span class='shop-buy" + afford + "'><img class='coin-ico' alt='' src='" + AC.PROPS.coin + "'>$" + cost + "</span>";
   };
 
   Game.prototype.renderShop = function () {
@@ -2194,7 +2299,12 @@
     ctx.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, this.dpr * this.ox, this.dpr * this.oy);
 
     if (this.mode === "title" || !this.round) {
-      ART.drawTitleScene(ctx, W, H, this.t);
+      if (this.landscape) {
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ART.drawTitleScene(ctx, this.canvas.width / this.dpr, this.canvas.height / this.dpr, this.t);
+      } else {
+        ART.drawTitleScene(ctx, W, H, this.t);
+      }
       return;
     }
 
@@ -2286,7 +2396,7 @@
       ART.drawSprite(ctx, AC.PROPS.coin, 70 + i * 125, 250, 34, 34);
     });
 
-    L.buttons.forEach(function (b) {
+    if (!this.landscape) L.buttons.forEach(function (b) {
       const pressed = this.pressed === b.item.id;
       const scale = this.popScale(b.x + b.w / 2, b.y + b.h / 2);
       const y = b.y + (pressed ? 2 : 0);
