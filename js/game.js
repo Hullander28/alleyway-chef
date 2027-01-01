@@ -919,6 +919,9 @@
   };
 
   Game.prototype.buttonSprite = function (item) {
+    if (this.region && this.region.id === "mexican" && AC.mex && AC.mex.buttons[item.id]) {
+      return AC.mex.buttons[item.id].sprite;
+    }
     const food = item.dish ? AC.foodById(this.region, item.dish) : null;
     let sprite = food && food.sprite;
     if (item.id === "burgerbun") sprite = "assets/foods/bun_burger.webp";
@@ -937,12 +940,13 @@
     if (!tray) return;
     const show = this.landscape && this.mode === "playing" && this.round && !this.paused;
     tray.classList.toggle("hidden", !show);
+    if (AC.mex) AC.mex.syncLandscape(this);
     if (!show) {
       tray.innerHTML = "";
       return;
     }
     const buttons = this.layout().buttons;
-    const key = buttons.map(function (b) { return b.item.id; }).join("|");
+    const key = this.region.id + ":" + buttons.map(function (b) { return b.item.id; }).join("|");
     if (tray.dataset.key === key && tray.childElementCount === buttons.length) return;
     tray.dataset.key = key;
     tray.innerHTML = "";
@@ -962,6 +966,7 @@
       } else {
         btn.textContent = b.item.name || b.item.id;
       }
+      if (AC.mex) AC.mex.decorateLandButton(self, btn, b);
       btn.addEventListener("click", function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
@@ -1425,7 +1430,7 @@
     const spot = this.layout().plates[idx];
     if (spot) {
       this.pop(spot.x, spot.y);
-      this.fly(toppingId === "chili" ? "assets/foods/topping_chili.webp" : "assets/foods/topping_cheese.webp", spot.x, spot.y + 40, spot.x, spot.y - 4, 22);
+      this.fly(toppingId === "chili" ? "assets/foods/topping_chili.webp" : toppingId === "salsa" && AC.mex ? AC.mex.toppingSprite("salsa") : "assets/foods/topping_cheese.webp", spot.x, spot.y + 40, spot.x, spot.y - 4, 22);
     }
     haptic(8);
   };
@@ -2372,6 +2377,11 @@
       const frying = r.side.some(function (s) { return s.item && s.item.state === "cooking"; });
       ART.drawFryerFront(ctx, frying, this.t, L);
     }
+    if (this.region.id === "mexican" && AC.mex) {
+      L.side.forEach(function (s) {
+        AC.mex.stationLabel(ctx, r.side[s.i].item, s.x, s.y + s.size * 0.43, s.size * 1.2);
+      });
+    }
     L.drinks.forEach(function (d) {
       const cup = r.drinks[d.i];
       const food = this.unlockedFoods().find(function (f) { return f.kind === "drink"; });
@@ -2389,6 +2399,9 @@
       }
       if (food) ART.drawFoodSprite(ctx, food, d.x, d.y, d.size || 64, "ready");
       ctx.restore();
+      if (food && this.region.id === "mexican" && AC.mex) {
+        AC.mex.tag(ctx, "Horchata", d.x, d.y + d.size * 0.43, "#8ed3ff", d.size >= 92 ? 12 : 11, 110);
+      }
     }, this);
 
     r.coins.forEach(function (pile, i) {
@@ -2414,6 +2427,10 @@
       else if (b.item.id === "rings" || b.item.dish === "rings") sprite = "assets/foods/onion_rings.webp";
       else if (b.item.id === "cheese") sprite = "assets/foods/topping_cheese.webp";
       else if (b.item.id === "chili") sprite = "assets/foods/topping_chili.webp";
+      if (this.region.id === "mexican" && AC.mex && AC.mex.drawTrayButton(this, ctx, b, y)) {
+        ctx.restore();
+        return;
+      }
       const icon = Math.min(76, b.w - 8, b.h - 8);
       if (sprite) ART.drawSprite(ctx, sprite, b.x + b.w / 2, y + b.h / 2, icon, icon);
       ctx.restore();
@@ -2432,6 +2449,7 @@
       ctx.fillRect(0, 0, W, H);
     }
 
+    if (AC.mex) AC.mex.syncLandscape(this);
     r.particles.forEach(function (p) {
       ctx.globalAlpha = Math.max(0, p.life * 2);
       ctx.fillStyle = "#f4efe6";
@@ -2445,6 +2463,10 @@
   };
 
   Game.prototype.drawOrder = function (ctx, x, y, customer) {
+    if (this.region.id === "mexican" && AC.mex) {
+      AC.mex.drawOrder(ctx, x, y, customer, this);
+      return;
+    }
     const items = customer.needed;
     const icon = 36;
     const gap = items.length >= 3 ? 3 : 8;

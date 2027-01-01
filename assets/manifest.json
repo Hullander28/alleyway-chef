@@ -422,6 +422,102 @@
         "format": "WEBP",
         "alpha": true,
         "bytes": 20304
+      },
+      {
+        "file": "foods/mex_churro.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 20054
+      },
+      {
+        "file": "foods/mex_corn.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 14310
+      },
+      {
+        "file": "foods/mex_elote.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 11670
+      },
+      {
+        "file": "foods/mex_fries.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 17258
+      },
+      {
+        "file": "foods/mex_horchata.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 17256
+      },
+      {
+        "file": "foods/mex_quesa_fill.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 21736
+      },
+      {
+        "file": "foods/mex_quesa_shell.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 11186
+      },
+      {
+        "file": "foods/mex_quesadilla.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 18170
+      },
+      {
+        "file": "foods/mex_salsa.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 17772
+      },
+      {
+        "file": "foods/mex_taco.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 20988
+      },
+      {
+        "file": "foods/mex_taco_fill.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 21376
+      },
+      {
+        "file": "foods/mex_tortilla.webp",
+        "width": 256,
+        "height": 256,
+        "format": "WEBP",
+        "alpha": true,
+        "bytes": 12884
       }
     ]
   }

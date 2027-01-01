@@ -35,6 +35,7 @@
     ].forEach(function (name) {
       paths.push("assets/foods/" + name + ".webp");
     });
+    if (AC.mex) paths.push.apply(paths, AC.mex.ingredients);
     return paths.filter(function (path, i, arr) {
       return path && arr.indexOf(path) === i;
     });

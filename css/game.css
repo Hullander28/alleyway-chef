@@ -1555,3 +1555,395 @@ body.landscape .results-actions .primary {
   max-height: calc(100% - 8px);
   overflow: auto;
 }
+
+/* Mexican Street Cart readability */
+#landTray .land-tray-btn.mex-land-btn {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: 3px 2px;
+  border-color: var(--mex-color);
+  color: #fffaf2;
+  font-family: inherit;
+}
+#landTray .mex-land-btn img {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+}
+#landTray .mex-land-label {
+  max-width: 100%;
+  font-size: clamp(10px, 1.35vw, 13px);
+  line-height: 15px;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+#landTray .mex-land-step {
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 800;
+  color: var(--mex-color);
+}
+.mex-land {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.mex-land-panel {
+  position: absolute;
+  top: 76px;
+  bottom: 94px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+}
+.mex-land-left { left: 12px; }
+.mex-land-title {
+  color: #fff6e8;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 800;
+  padding: 0 3px;
+}
+.mex-order-card {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 5px 5px;
+  border: 1px solid rgba(255, 236, 200, 0.3);
+  border-radius: 12px;
+  background: #fffaf2;
+  color: #291d20;
+  font-family: inherit;
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+  overflow: hidden;
+}
+.mex-order-card.empty {
+  background: rgba(255, 250, 242, 0.14);
+  color: #e9dfd5;
+  pointer-events: none;
+}
+.mex-order-who {
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+  margin-bottom: 2px;
+}
+.mex-order-items {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 4px;
+}
+.mex-order-item {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--mex-light);
+  border-bottom: 3px solid var(--mex-color);
+  border-radius: 8px;
+  padding: 1px 3px;
+}
+.mex-order-item.done { opacity: 0.35; }
+.mex-order-dish {
+  width: 48px;
+  height: 48px;
+  max-height: 100%;
+  max-width: 45%;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.mex-order-details {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+.mex-order-name {
+  font-size: 13px;
+  line-height: 15px;
+  font-weight: 800;
+}
+.mex-order-recipe {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 11px;
+  line-height: 12px;
+}
+.mex-order-recipe img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.mex-order-recipe img.mex-top {
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #9c6250;
+}
+.mex-plus { font-size: 11px; font-weight: 800; }
+.mex-order-topping { font-size: 10px; line-height: 11px; font-weight: 700; }
+.mex-order-wait { margin: auto; font-size: 12px; }
+.mex-guide-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mex-guide-row {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 36px minmax(68px, 0.8fr) 1.5fr;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border-left: 4px solid var(--mex-color);
+  border-radius: 9px;
+  background: rgba(24, 20, 29, 0.9);
+  color: #fffaf2;
+}
+.mex-guide-dish { width: 36px; height: 36px; max-height: 100%; object-fit: contain; }
+.mex-guide-name { font-size: 12px; line-height: 14px; }
+.mex-guide-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 3px;
+  font-size: 11px;
+  line-height: 12px;
+}
+.mex-guide-part { display: inline-flex; align-items: center; gap: 2px; }
+.mex-guide-part img { width: 23px; height: 23px; object-fit: contain; }
+.mex-guide-simple { color: #e9dfd5; }
+@media (max-width: 760px) {
+  .mex-order-item { flex-direction: column; gap: 0; }
+  .mex-order-details { align-items: center; text-align: center; }
+  .mex-order-name { font-size: 11px; line-height: 12px; }
+  .mex-order-dish { width: 28px; height: 28px; }
+}
+
+body.mex-landscape .mission-strip {
+  justify-content: flex-end;
+  padding-right: 4px;
+}
+.mex-order-recipe img { width: 20px; height: 20px; }
+.mex-order-item { padding: 1px 4px; }
+.mex-top-label { font-size: 10px; font-weight: 800; margin-left: 4px; white-space: nowrap; }
+.mex-guide-row {
+  grid-template-columns: 32px 78px minmax(0, 1fr);
+  gap: 4px;
+  padding: 1px 5px;
+  overflow: hidden;
+}
+.mex-guide-steps { gap: 0 3px; }
+.mex-guide-part { line-height: 16px; font-size: 11px; }
+.mex-guide-part img { width: 16px; height: 16px; }
+@media (max-height: 380px) {
+  .mex-land-panel { top: 68px; bottom: 89px; gap: 3px; }
+  .mex-order-card { padding: 2px 4px; }
+  .mex-order-who { margin-bottom: 0; }
+}
+
+@media (max-width: 760px) {
+  .mex-top-label { display: none; }
+}
+
+.mex-guide-row {
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 6px;
+}
+.mex-guide-copy {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mex-guide-copy .mex-guide-name {
+  color: var(--mex-color);
+  flex: 0 0 82px;
+}
+.mex-guide-copy .mex-guide-steps { flex: 1; min-width: 0; }
+
+@media (max-width: 760px) {
+  .mex-order-card { padding: 2px 3px; }
+  .mex-order-items { gap: 2px; }
+  .mex-order-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding: 1px;
+    border-bottom-width: 2px;
+  }
+  .mex-order-dish {
+    width: 100%;
+    height: 22px;
+    max-width: 100%;
+    flex: 0 1 22px;
+    min-height: 0;
+  }
+  .mex-order-details { width: 100%; gap: 0; }
+  .mex-order-name {
+    font-size: 10px;
+    line-height: 11px;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  .mex-order-recipe { font-size: 9px; line-height: 10px; justify-content: center; text-align: center; }
+  .mex-order-recipe img { width: 14px; height: 14px; }
+  .mex-order-recipe .mex-plus { font-size: 8px; }
+  .mex-guide-copy {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+  }
+  .mex-guide-copy .mex-guide-name {
+    flex: 0 0 auto;
+    font-size: 11px;
+    line-height: 12px;
+  }
+  .mex-guide-steps { flex-wrap: nowrap; }
+  .mex-guide-part { font-size: 9px; line-height: 13px; white-space: nowrap; gap: 1px; }
+  .mex-guide-part img { width: 13px; height: 13px; }
+}
+
+.mex-order-card {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 5px;
+  padding: 4px;
+}
+.mex-order-who {
+  flex: 0 0 39px;
+  align-self: center;
+  margin: 0;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0;
+}
+.mex-order-topping {
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mex-order-item { overflow: hidden; }
+@media (max-width: 760px) {
+  .mex-order-who { flex-basis: 27px; font-size: 8px; }
+  .mex-order-name { font-size: 9px; letter-spacing: -0.2px; }
+  .mex-order-topping { display: none; }
+}
+
+.mex-order-card-right {
+  flex: 0 0 calc((100% - 26px) / 2);
+  margin-bottom: 3px;
+}
+.mex-order-who { flex-basis: 36px; }
+.mex-order-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px;
+}
+.mex-order-dish {
+  width: 100%;
+  height: 42px;
+  max-width: 100%;
+  flex: 0 1 42px;
+  min-height: 0;
+}
+.mex-order-details {
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  text-align: center;
+  gap: 0;
+}
+.mex-order-name {
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+  max-width: 100%;
+  letter-spacing: 0;
+}
+.mex-order-recipe {
+  justify-content: center;
+  max-width: 100%;
+}
+.mex-order-recipe img { width: 21px; height: 21px; }
+.mex-order-topping {
+  display: block;
+  font-size: 10px;
+  line-height: 11px;
+}
+.mex-guide-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 3px;
+}
+.mex-guide-row {
+  grid-template-columns: 27px minmax(0, 1fr);
+  gap: 4px;
+  padding: 1px 3px;
+  border-left-width: 3px;
+}
+.mex-guide-dish { width: 27px; height: 27px; }
+.mex-guide-copy {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+.mex-guide-copy .mex-guide-name {
+  flex: 0 0 auto;
+  font-size: 11px;
+  line-height: 13px;
+}
+.mex-guide-copy .mex-guide-steps { flex: 0 0 auto; flex-wrap: nowrap; gap: 2px; }
+.mex-guide-part img { width: 18px; height: 18px; }
+.mex-guide-part > span { display: none; }
+.mex-guide-simple { font-size: 10px; line-height: 12px; }
+
+@media (max-width: 760px) {
+  .mex-order-who { flex-basis: 27px; font-size: 8px; }
+  .mex-order-name { font-size: 9px; line-height: 11px; letter-spacing: -0.2px; }
+  .mex-order-dish { height: 32px; flex-basis: 32px; }
+  .mex-order-recipe img { width: 14px; height: 14px; }
+  .mex-order-topping { display: block; font-size: 9px; line-height: 10px; }
+}
+
+.mex-guide-copy .mex-guide-name {
+  line-height: 12px;
+  font-size: 11px;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.mex-guide-part img { width: 16px; height: 16px; }
+.mex-guide-simple { white-space: nowrap; line-height: 14px; }
+@media (max-width: 760px) {
+  .mex-guide-row { grid-template-columns: 21px minmax(0, 1fr); gap: 3px; padding: 0 2px; }
+  .mex-guide-dish { width: 21px; height: 21px; }
+  .mex-guide-copy .mex-guide-name { font-size: 9px; line-height: 11px; }
+  .mex-guide-part img { width: 13px; height: 13px; }
+  .mex-guide-simple { font-size: 9px; line-height: 11px; }
+  .mex-land-panel { gap: 3px; }
+}

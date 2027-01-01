@@ -41,7 +41,7 @@
     chili: "assets/foods/prop_chili.webp",
     chef: "assets/characters/chef.webp",
     cat: "assets/characters/cat_mascot.webp",
-    title: "assets/backgrounds/bg_title.webp?v=30",
+    title: "assets/backgrounds/bg_title.webp?v=31",
   };
 
   function sprite(name) {
@@ -134,19 +134,19 @@
         { id: "nachos", name: "Loaded Fries", dish: "nachos", station: "side", unlock: 58 },
       ],
       drinkName: "Horchata",
-      drinkSprite: "milkshake.webp",
+      drinkSprite: "mex_horchata.webp",
       drinks: [{ id: "horchata", name: "Horchata", dish: "horchata", station: "blend" }],
       toppings: [
         topping("cheese", "Cheese", "#f2c14e"),
         topping("salsa", "Salsa", "#d7263d"),
       ],
       foods: [
-        dish("taco", "Street Taco", "taco.webp", 15, 3.0, { base: "tortilla", cookable: "tacoFill" }),
-        dish("elote", "Elote", "elote.webp", 14, 3.0, { cookable: "corn" }),
-        dish("quesadilla", "Quesadilla", "quesadilla.webp", 16, 3.0, { base: "shell", cookable: "quesaFill" }),
-        dish("churro", "Churro", "churros.webp", 13, 3.0, { kind: "side", station: "side" }),
-        dish("nachos", "Loaded Fries", "loaded_fries.webp", 20, 3.0, { kind: "side", station: "side", unlock: 58 }),
-        dish("horchata", "Horchata", "milkshake.webp", 12, 1.2, { kind: "drink", station: "blend" }),
+        dish("taco", "Street Taco", "mex_taco.webp", 15, 3.0, { base: "tortilla", cookable: "tacoFill" }),
+        dish("elote", "Elote", "mex_elote.webp", 14, 3.0, { cookable: "corn" }),
+        dish("quesadilla", "Quesadilla", "mex_quesadilla.webp", 16, 3.0, { base: "shell", cookable: "quesaFill" }),
+        dish("churro", "Churro", "mex_churro.webp", 13, 3.0, { kind: "side", station: "side" }),
+        dish("nachos", "Loaded Fries", "mex_fries.webp", 20, 3.0, { kind: "side", station: "side", unlock: 58 }),
+        dish("horchata", "Horchata", "mex_horchata.webp", 12, 1.2, { kind: "drink", station: "blend" }),
       ],
     },
     {
