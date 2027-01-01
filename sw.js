@@ -1,5 +1,5 @@
 /* Alleyway Chef — versioned offline shell */
-const CACHE = "alleyway-chef-v31";
+const CACHE = "alleyway-chef-v32";
 const PRECACHE = [
   "./",
   "./index.html",
