@@ -41,7 +41,7 @@
     chili: "assets/foods/prop_chili.webp",
     chef: "assets/characters/chef.webp",
     cat: "assets/characters/cat_mascot.webp",
-    title: "assets/backgrounds/bg_title.webp?v=31",
+    title: "assets/backgrounds/bg_title.webp?v=32",
   };
 
   function sprite(name) {
@@ -168,7 +168,7 @@
       ],
       sides: [{ id: "acai", name: "Acai Bowl", dish: "acai", station: "side" }],
       drinkName: "Juice",
-      drinkSprite: "smoothie_berry.webp",
+      drinkSprite: "sm_juice.webp",
       drinks: [{ id: "juice", name: "Juice", dish: "juice", station: "blend" }],
       toppings: [
         topping("whip", "Whip", "#fff6e8"),
@@ -180,7 +180,7 @@
         dish("detox", "Green Detox", "smoothie_green.webp", 14, 3.0, { base: "cup", cookable: "greenBase" }),
         dish("pbbanana", "PB-Banana", "smoothie_pb.webp", 16, 3.0, { base: "cup", cookable: "pbBase" }),
         dish("acai", "Acai Bowl", "acai_bowl.webp", 18, 3.0, { kind: "side", station: "side", unlock: 52 }),
-        dish("juice", "Juice", "smoothie_mango.webp", 11, 1.2, { kind: "drink", station: "blend" }),
+        dish("juice", "Juice", "sm_juice.webp", 11, 1.2, { kind: "drink", station: "blend" }),
       ],
     },
     {
@@ -201,7 +201,7 @@
       ],
       sides: [{ id: "cauli", name: "Cauli Bites", dish: "cauli", station: "side" }],
       drinkName: "Cooler",
-      drinkSprite: "smoothie_green.webp",
+      drinkSprite: "vg_cooler.webp",
       drinks: [{ id: "cooler", name: "Cooler", dish: "cooler", station: "blend" }],
       toppings: [
         topping("hummus", "Hummus", "#e8c98a"),
@@ -212,7 +212,7 @@
         dish("skewer", "Veggie Skewer", "veggie_skewer.webp", 14, 3.0, { cookable: "skewerRaw" }),
         dish("pita", "Loaded Pita", "loaded_pita.webp", 16, 3.0, { base: "pitaBase", cookable: "pitaRaw" }),
         dish("cauli", "Cauli Bites", "cauliflower_bites.webp", 13, 3.0, { kind: "side", station: "side" }),
-        dish("cooler", "Cooler", "smoothie_green.webp", 11, 1.2, { kind: "drink", station: "blend" }),
+        dish("cooler", "Cooler", "vg_cooler.webp", 11, 1.2, { kind: "drink", station: "blend" }),
       ],
     },
     {
@@ -234,7 +234,7 @@
       ],
       sides: [],
       drinkName: "Tea",
-      drinkSprite: "milkshake.webp",
+      drinkSprite: "tk_tea.webp",
       drinks: [{ id: "tea", name: "Tea", dish: "tea", station: "blend" }],
       toppings: [
         topping("egg", "Egg", "#f2c14e"),
@@ -245,7 +245,7 @@
         dish("ramen", "Ramen Bowl", "ramen.webp", 18, 3.0, { base: "ramenBowl", cookable: "ramenRaw", station: "side" }),
         dish("gyoza", "Gyoza", "gyoza.webp", 14, 3.0, { kind: "side", station: "side" }),
         dish("taiyaki", "Taiyaki", "taiyaki.webp", 13, 3.0, { cookable: "taiyakiRaw" }),
-        dish("tea", "Tea", "milkshake.webp", 11, 1.2, { kind: "drink", station: "blend" }),
+        dish("tea", "Tea", "tk_tea.webp", 11, 1.2, { kind: "drink", station: "blend" }),
       ],
     },
     {
@@ -266,7 +266,7 @@
       ],
       sides: [{ id: "cannoli", name: "Cannoli", dish: "cannoli", station: "side" }],
       drinkName: "Soda",
-      drinkSprite: "milkshake.webp",
+      drinkSprite: "it_soda.webp",
       drinks: [{ id: "soda", name: "Soda", dish: "soda", station: "blend" }],
       toppings: [
         topping("cheese", "Cheese", "#f2c14e"),
@@ -277,7 +277,7 @@
         dish("meatball", "Meatball Sub", "meatball_sub.webp", 17, 3.0, { base: "subbun", cookable: "meatRaw", station: "side" }),
         dish("knots", "Garlic Knots", "garlic_knots.webp", 13, 3.0, { cookable: "knotRaw" }),
         dish("cannoli", "Cannoli", "cannoli.webp", 15, 3.0, { kind: "side", station: "side" }),
-        dish("soda", "Soda", "milkshake.webp", 11, 1.2, { kind: "drink", station: "blend" }),
+        dish("soda", "Soda", "it_soda.webp", 11, 1.2, { kind: "drink", station: "blend" }),
       ],
     },
     {
@@ -296,7 +296,7 @@
       ],
       sides: [],
       drinkName: "Tea",
-      drinkSprite: "milkshake.webp",
+      drinkSprite: "bb_tea.webp",
       drinks: [{ id: "sweetTea", name: "Sweet Tea", dish: "sweetTea", station: "blend" }],
       toppings: [
         topping("bbq", "BBQ Sauce", "#8a2a18"),
@@ -307,7 +307,7 @@
         dish("ribs", "Ribs", "bbq_ribs.webp", 20, 3.0, { cookable: "ribsRaw" }),
         dish("mac", "Mac & Cheese", "mac_cheese.webp", 15, 3.0, { cookable: "macRaw", station: "side" }),
         dish("cornbread", "Cornbread", "cornbread.webp", 13, 3.0, { cookable: "breadRaw", station: "side" }),
-        dish("sweetTea", "Sweet Tea", "milkshake.webp", 11, 1.2, { kind: "drink", station: "blend" }),
+        dish("sweetTea", "Sweet Tea", "bb_tea.webp", 11, 1.2, { kind: "drink", station: "blend" }),
       ],
     },
   ];

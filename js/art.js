@@ -551,7 +551,7 @@
     ctx.stroke();
     const sprite = topping.id === "cheese" ? "assets/foods/topping_cheese.webp"
       : topping.id === "chili" ? "assets/foods/topping_chili.webp"
-      : topping.id === "salsa" && AC.mex ? AC.mex.toppingSprite("salsa") : null;
+      : AC.mex && AC.mex.toppingSprite ? AC.mex.toppingSprite(topping.id) : null;
     if (sprite && image(sprite)) {
       drawSprite(ctx, sprite, x, y, r * 2.1, r * 2.1);
     } else {
@@ -710,8 +710,8 @@
       }
       ctx.save();
       ctx.translate(usesSkillet(region) ? -s * 0.06 : 0, usesSkillet(region) ? -1 : 0);
-      if (region && region.id === "mexican" && AC.mex) {
-        drawSprite(ctx, AC.mex.cookingSprite(slot.item), 0, -2, 44, 44, { filter: cookFilter(slot.item) });
+      if (region && AC.mex && AC.mex.active(region)) {
+        drawSprite(ctx, AC.mex.cookingSprite(slot.item, region), 0, -2, 44, 44, { filter: cookFilter(slot.item) });
       } else {
         const foodScale = Math.max(0.58, s / 86);
         ctx.scale(foodScale, foodScale);
@@ -724,7 +724,7 @@
       ctx.beginPath();
       ctx.arc(0, 0, s * 0.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
       ctx.stroke();
-      if (region && region.id === "mexican" && AC.mex) AC.mex.stationLabel(ctx, slot.item, 0, s * 0.43, 84);
+      if (region && AC.mex && AC.mex.active(region)) AC.mex.stationLabel(ctx, slot.item, 0, s * 0.43, 84, region);
     }
     ctx.restore();
   }
@@ -774,7 +774,7 @@
         drawSprite(ctx, id === "rings" ? "assets/foods/basket_rings.webp" : "assets/foods/basket_fries.webp", 0, 0, s * 1.22, s * 1.22, {
           filter: stage === "burnt" ? "grayscale(0.7) brightness(0.45)" : "none",
         });
-      } else if (region && region.id === "mexican" && AC.mex) {
+      } else if (region && AC.mex && AC.mex.active(region)) {
         const size = Math.min(58, s * 0.68);
         drawSprite(ctx, slot.item.food.sprite, 0, -2, size, size, { filter: cookFilter(slot.item) });
       } else {
@@ -788,7 +788,7 @@
       ctx.beginPath();
       ctx.arc(0, 2, s * 0.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (slot.item.state === "cooking" ? slot.item.progress : 1));
       ctx.stroke();
-      if (region && region.id === "mexican" && AC.mex) AC.mex.stationLabel(ctx, slot.item, 0, s * 0.43, s * 1.2);
+      if (region && AC.mex && AC.mex.active(region)) AC.mex.stationLabel(ctx, slot.item, 0, s * 0.43, s * 1.2, region);
     }
     ctx.restore();
   }
@@ -897,8 +897,8 @@
       drawSprite(ctx, "assets/foods/burger.webp", 0, -6, 44, 44);
     } else if (plate.dishId === "hotdog") {
       drawSprite(ctx, "assets/foods/hotdog.webp", 0, -6, 44, 44);
-    } else if (plate.base && !plate.ready && region && region.id === "mexican" && AC.mex && AC.mex.buttons[plate.base]) {
-      drawSprite(ctx, AC.mex.buttons[plate.base].sprite, 0, -2, 46, 46);
+    } else if (plate.base && !plate.ready && region && AC.mex && AC.mex.plateBaseSprite(plate.base, region)) {
+      drawSprite(ctx, AC.mex.plateBaseSprite(plate.base, region), 0, -2, 46, 46);
     } else if (plate.base && !plate.ready) {
       const bun = bunSprite(plate.base);
       if (bun) drawSprite(ctx, bun, 0, -2, 40, 32);
@@ -908,13 +908,13 @@
         if (food) drawSprite(ctx, food.sprite, 0, -2, 30, 30, { alpha: 0.92 });
       }
     } else if (plate.food) {
-      drawFoodSprite(ctx, plate.food, 0, -4, region && region.id === "mexican" ? 48 : 42, plate.burnt ? "burnt" : "ready");
+      drawFoodSprite(ctx, plate.food, 0, -4, region && AC.mex && AC.mex.active(region) ? 48 : 42, plate.burnt ? "burnt" : "ready");
     }
 
     tops.forEach(function (id, i) {
       if (id === "cheese") drawSprite(ctx, "assets/foods/topping_cheese.webp", 16, 8, 16, 16);
       else if (id === "chili") drawSprite(ctx, "assets/foods/topping_chili.webp", 16, 8, 16, 16);
-      else if (id === "salsa" && region && region.id === "mexican" && AC.mex) drawSprite(ctx, AC.mex.toppingSprite("salsa"), 17, 8, 23, 23);
+      else if (AC.mex && AC.mex.toppingSprite(id)) drawSprite(ctx, AC.mex.toppingSprite(id), 16, 7, 24, 24);
     });
     ctx.restore();
   }

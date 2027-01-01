@@ -919,8 +919,9 @@
   };
 
   Game.prototype.buttonSprite = function (item) {
-    if (this.region && this.region.id === "mexican" && AC.mex && AC.mex.buttons[item.id]) {
-      return AC.mex.buttons[item.id].sprite;
+    if (this.region && AC.mex && AC.mex.buttonSprite) {
+      const readable = AC.mex.buttonSprite(item, this.region);
+      if (readable) return readable;
     }
     const food = item.dish ? AC.foodById(this.region, item.dish) : null;
     let sprite = food && food.sprite;
@@ -1430,7 +1431,7 @@
     const spot = this.layout().plates[idx];
     if (spot) {
       this.pop(spot.x, spot.y);
-      this.fly(toppingId === "chili" ? "assets/foods/topping_chili.webp" : toppingId === "salsa" && AC.mex ? AC.mex.toppingSprite("salsa") : "assets/foods/topping_cheese.webp", spot.x, spot.y + 40, spot.x, spot.y - 4, 22);
+      this.fly(AC.mex && AC.mex.toppingSprite(toppingId) ? AC.mex.toppingSprite(toppingId) : "assets/foods/topping_cheese.webp", spot.x, spot.y + 40, spot.x, spot.y - 4, 22);
     }
     haptic(8);
   };
@@ -2377,9 +2378,10 @@
       const frying = r.side.some(function (s) { return s.item && s.item.state === "cooking"; });
       ART.drawFryerFront(ctx, frying, this.t, L);
     }
-    if (this.region.id === "mexican" && AC.mex) {
+    if (AC.mex && AC.mex.active(this.region)) {
+      const sideRegion = this.region;
       L.side.forEach(function (s) {
-        AC.mex.stationLabel(ctx, r.side[s.i].item, s.x, s.y + s.size * 0.43, s.size * 1.2);
+        AC.mex.stationLabel(ctx, r.side[s.i].item, s.x, s.y + s.size * 0.43, s.size * 1.2, sideRegion);
       });
     }
     L.drinks.forEach(function (d) {
@@ -2399,8 +2401,8 @@
       }
       if (food) ART.drawFoodSprite(ctx, food, d.x, d.y, d.size || 64, "ready");
       ctx.restore();
-      if (food && this.region.id === "mexican" && AC.mex) {
-        AC.mex.tag(ctx, "Horchata", d.x, d.y + d.size * 0.43, "#8ed3ff", d.size >= 92 ? 12 : 11, 110);
+      if (food && AC.mex && AC.mex.active(this.region)) {
+        AC.mex.drinkLabel(ctx, this.region, d.x, d.y + d.size * 0.43, d.size || 64);
       }
     }, this);
 
@@ -2427,7 +2429,7 @@
       else if (b.item.id === "rings" || b.item.dish === "rings") sprite = "assets/foods/onion_rings.webp";
       else if (b.item.id === "cheese") sprite = "assets/foods/topping_cheese.webp";
       else if (b.item.id === "chili") sprite = "assets/foods/topping_chili.webp";
-      if (this.region.id === "mexican" && AC.mex && AC.mex.drawTrayButton(this, ctx, b, y)) {
+      if (AC.mex && AC.mex.active(this.region) && AC.mex.drawTrayButton(this, ctx, b, y)) {
         ctx.restore();
         return;
       }
@@ -2463,7 +2465,7 @@
   };
 
   Game.prototype.drawOrder = function (ctx, x, y, customer) {
-    if (this.region.id === "mexican" && AC.mex) {
+    if (AC.mex && AC.mex.active(this.region)) {
       AC.mex.drawOrder(ctx, x, y, customer, this);
       return;
     }
