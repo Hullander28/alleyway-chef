@@ -60,7 +60,7 @@
       buttons: {
         cup:       { sprite: F("sm_cup"), label: "Cup", step: "1 · PLATE" },
         bowlcup:   { sprite: F("sm_bowl"), label: "Empty Bowl", step: "BOWL" },
-        berryBase: { sprite: F("sm_berry"), label: "Berry Base", step: "2 · BLEND" },
+        berryBase: { sprite: F("sm_berry_full"), label: "Berry Base", step: "2 · BLEND" },
         mangoBase: { sprite: F("sm_mango"), label: "Mango Base", step: "2 · BLEND" },
         greenBase: { sprite: F("sm_green"), label: "Green Base", step: "2 · BLEND" },
         pbBase:    { sprite: F("sm_pb"), label: "PB Base", step: "2 · BLEND" },
@@ -102,7 +102,6 @@
         yakitoriRaw: { sprite: F("tk_yakitori"), label: "Raw Yakitori", step: "2 · COOK" },
         ramenRaw:    { sprite: F("tk_noodles"), label: "Ramen Noodles", step: "2 · POT" },
         gyozaRaw:    { sprite: F("tk_gyoza"), label: "Gyoza", step: "POT" },
-        gyoza:       { sprite: F("tk_gyoza"), label: "Gyoza", step: "POT" },
         taiyakiRaw:  { sprite: F("tk_taiyaki"), label: "Taiyaki", step: "COOK" },
         egg:         { sprite: F("tk_egg"), label: "Egg", step: "TOPPING" },
         glaze:       { sprite: F("tk_glaze"), label: "Glaze", step: "TOPPING" }

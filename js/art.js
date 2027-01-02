@@ -247,11 +247,34 @@
 
     const stacked = layout && layout.cook && layout.cook.length > 2;
     const grillH = stacked ? 186 : 118;
-    fillRound(ctx, 8, 326, 228, grillH, 16, "#5d6772");
-    ctx.fillStyle = "#241c18";
-    roundRect(ctx, 14, 332, 216, grillH - 14, 12);
-    ctx.fill();
-    drawSprite(ctx, "assets/foods/grill_wide.webp", 122, 326 + grillH / 2, 208, grillH - 18);
+    if (region && region.id === "smoothie") {
+      // Cold prep counter: metal frame like the side stations, with a clean wooden top.
+      fillRound(ctx, 8, 326, 228, grillH, 16, "#9aa4b0");
+      fillRound(ctx, 14, 332, 216, grillH - 14, 12, "#e8eef2");
+      const wood = ctx.createLinearGradient(0, 338, 0, 326 + grillH - 14);
+      wood.addColorStop(0, "#f6dfb5");
+      wood.addColorStop(1, "#dcb77e");
+      fillRound(ctx, 20, 338, 204, grillH - 28, 8, wood);
+      ctx.save();
+      roundRect(ctx, 20, 338, 204, grillH - 28, 8);
+      ctx.clip();
+      ctx.strokeStyle = "rgba(133, 91, 43, 0.16)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < grillH; i += 24) {
+        ctx.beginPath();
+        ctx.moveTo(20, 362 + i);
+        ctx.lineTo(224, 362 + i);
+        ctx.stroke();
+      }
+      ctx.restore();
+      fillRound(ctx, 13, 328, 62, 17, 7, "#7d4d36");
+    } else {
+      fillRound(ctx, 8, 326, 228, grillH, 16, "#5d6772");
+      ctx.fillStyle = "#241c18";
+      roundRect(ctx, 14, 332, 216, grillH - 14, 12);
+      ctx.fill();
+      drawSprite(ctx, "assets/foods/grill_wide.webp", 122, 326 + grillH / 2, 208, grillH - 18);
+    }
 
     const oilBox = fryerOilBox(layout);
     const fryerY = oilBox.y - 16;
@@ -681,6 +704,77 @@
     return region && region.sideName === "Fryer";
   }
 
+  function drawBlender(ctx, slot) {
+    ctx.save();
+    ctx.fillStyle = "rgba(75, 45, 20, 0.24)";
+    ctx.beginPath();
+    ctx.ellipse(1, 26, 29, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Handle
+    ctx.strokeStyle = "#46515d";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(21, -25);
+    ctx.lineTo(31, -23);
+    ctx.lineTo(29, 0);
+    ctx.lineTo(16, 5);
+    ctx.stroke();
+
+    // Glass jug
+    ctx.beginPath();
+    ctx.moveTo(-24, -30);
+    ctx.lineTo(24, -30);
+    ctx.lineTo(17, 9);
+    ctx.lineTo(-17, 9);
+    ctx.closePath();
+    const glass = ctx.createLinearGradient(-24, 0, 24, 0);
+    glass.addColorStop(0, "rgba(221,243,250,0.92)");
+    glass.addColorStop(0.3, "rgba(255,255,255,0.80)");
+    glass.addColorStop(1, "rgba(157,201,216,0.88)");
+    ctx.fillStyle = glass;
+    ctx.fill();
+    ctx.strokeStyle = "#6f8996";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(75,120,137,0.55)";
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-18 + i * 0.6, -20 + i * 8);
+      ctx.lineTo(-12 + i * 0.6, -20 + i * 8);
+      ctx.stroke();
+    }
+    fillRound(ctx, -26, -35, 52, 7, 3, "#455563");
+    fillRound(ctx, -7, -38, 14, 4, 2, "#34424e");
+
+    // Motor base
+    ctx.beginPath();
+    ctx.moveTo(-17, 9);
+    ctx.lineTo(17, 9);
+    ctx.lineTo(26, 26);
+    ctx.quadraticCurveTo(26, 29, 21, 29);
+    ctx.lineTo(-21, 29);
+    ctx.quadraticCurveTo(-26, 29, -26, 26);
+    ctx.closePath();
+    const motor = ctx.createLinearGradient(-24, 0, 24, 0);
+    motor.addColorStop(0, "#f4f7fa");
+    motor.addColorStop(0.5, "#c5d0da");
+    motor.addColorStop(1, "#8493a1");
+    ctx.fillStyle = motor;
+    ctx.fill();
+    ctx.strokeStyle = "#5d6874";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    fillRound(ctx, -18, 11, 36, 4, 2, "#5d6874");
+    ctx.fillStyle = slot.item && slot.item.state === "cooking" ? "#55b96d" : "#e46f73";
+    ctx.beginPath();
+    ctx.arc(0, 21, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawGrillSlot(ctx, slot, x, y, t, size, region) {
     const s = size || 52;
     ctx.save();
@@ -711,7 +805,7 @@
       ctx.save();
       ctx.translate(usesSkillet(region) ? -s * 0.06 : 0, usesSkillet(region) ? -1 : 0);
       if (region && AC.mex && AC.mex.active(region)) {
-        drawSprite(ctx, AC.mex.cookingSprite(slot.item, region), 0, -2, 44, 44, { filter: cookFilter(slot.item) });
+        drawSprite(ctx, AC.mex.cookingSprite(slot.item, region), 0, -2, 44, 44, { filter: region.id === "smoothie" && stage !== "burnt" ? "none" : cookFilter(slot.item) });
       } else {
         const foodScale = Math.max(0.58, s / 86);
         ctx.scale(foodScale, foodScale);
@@ -924,6 +1018,16 @@
     drawAssembledPlate: drawAssembledPlate,
     drawGrillBed: drawGrillBed,
     drawGrillSlot: drawGrillSlot,
+    drawBlenderSlot: function (ctx, slot, x, y, compact) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (compact) {
+        ctx.translate(0, -4);
+        ctx.scale(1, 0.76);
+      }
+      drawBlender(ctx, slot);
+      ctx.restore();
+    },
     drawFryerVat: drawFryerVat,
     drawFryerFront: drawFryerFront,
     drawPatty: drawPatty,

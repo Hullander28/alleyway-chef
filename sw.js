@@ -1,16 +1,16 @@
 /* Alleyway Chef — versioned offline shell */
-const CACHE = "alleyway-chef-v32";
+const CACHE = "alleyway-chef-v33";
 const PRECACHE = [
   "./",
   "./index.html",
-  "./manifest.webmanifest?v=32",
-  "./css/game.css?v=32",
-  "./js/data.js?v=32",
-  "./js/save.js?v=32",
-  "./js/audio.js?v=32",
-  "./js/assets.js?v=32",
-  "./js/art.js?v=32",
-  "./js/mexican.js?v=32",
+  "./manifest.webmanifest?v=33",
+  "./css/game.css?v=33",
+  "./js/data.js?v=33",
+  "./js/save.js?v=33",
+  "./js/audio.js?v=33",
+  "./js/assets.js?v=33",
+  "./js/art.js?v=33",
+  "./js/mexican.js?v=33",
   "./assets/foods/mex_churro.webp",
   "./assets/foods/mex_corn.webp",
   "./assets/foods/mex_elote.webp",
@@ -25,7 +25,7 @@ const PRECACHE = [
   "./assets/foods/mex_tortilla.webp",
   "./assets/foods/sm_cup.webp",
   "./assets/foods/sm_bowl.webp",
-  "./assets/foods/sm_berry.webp",
+  "./assets/foods/sm_berry_full.webp",
   "./assets/foods/sm_mango.webp",
   "./assets/foods/sm_green.webp",
   "./assets/foods/sm_pb.webp",
@@ -59,13 +59,13 @@ const PRECACHE = [
   "./assets/foods/bb_tea.webp",
   "./assets/foods/bb_sauce.webp",
   "./assets/foods/bb_slaw.webp",
-  "./js/game.js?v=32",
-  "./js/main.js?v=32",
-  "./mobile-monetization-config.js?v=32",
-  "./mobile-monetization.js?v=32",
+  "./js/game.js?v=33",
+  "./js/main.js?v=33",
+  "./mobile-monetization-config.js?v=33",
+  "./mobile-monetization.js?v=33",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
-  "./assets/backgrounds/bg_title.webp?v=32",
+  "./assets/backgrounds/bg_title.webp?v=33",
 ];
 
 self.addEventListener("install", function (event) {

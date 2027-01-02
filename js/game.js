@@ -697,11 +697,13 @@
     r.fxWait = (r.fxWait || 0) - dt;
     if (r.fxWait > 0) return;
     r.fxWait = 0.12;
+    const fxRegion = this.region && this.region.id;
     const L = this.layout();
     L.cook.forEach(function (s) {
       const item = r.cook[s.i].item;
       if (!item || item.state === "burnt") return;
       if (item.state !== "cooking" && item.state !== "warning") return;
+      if (fxRegion === "smoothie" && item.state === "cooking") return;
       r.particles.push({
         x: s.x + (Math.random() * 10 - 5),
         y: s.y - 16,
@@ -798,7 +800,7 @@
       }
     } else {
       const spots = cookN === 3
-        ? [{ x: 74, y: 384 }, { x: 162, y: 384 }, { x: 118, y: 436 }]
+        ? [{ x: 74, y: 384 }, { x: 162, y: 384 }, { x: 118, y: this.region && this.region.id === "smoothie" ? 466 : 436 }]
         : [{ x: 74, y: 384 }, { x: 162, y: 384 }, { x: 80, y: 452 }, { x: 162, y: 452 }];
       for (let i = 0; i < cookN; i++) {
         cook.push({ i: i, x: spots[i].x, y: spots[i].y, r: 30, size: cookSize });
@@ -871,10 +873,20 @@
         return arr.findIndex(function (x) { return x.dish === s.dish; }) === idx &&
           this.unlockedFoods().some(function (f) { return f.id === s.dish; });
       }, this);
+      // A cookable can already start the same dish at the side station (Tokyo gyoza).
+      // Keep one button, matching the ingredient shown on the order ticket.
+      const uniqueSides = sides.filter(function (s) {
+        return !cooks.some(function (c) { return c.dish === s.dish && c.station === "side"; });
+      });
+      // Side dishes arrive complete; an unused base for one only occupies a plate.
+      const usedBases = bases.filter(function (b) {
+        const food = AC.foodById(this.region, b.dish);
+        return food && food.base === b.id;
+      }, this);
       const tray = [];
-      bases.forEach(function (item) { tray.push({ kind: "base", item: item }); });
+      usedBases.forEach(function (item) { tray.push({ kind: "base", item: item }); });
       cooks.forEach(function (item) { tray.push({ kind: "cook", item: item }); });
-      sides.forEach(function (item) { tray.push({ kind: "side", item: item }); });
+      uniqueSides.forEach(function (item) { tray.push({ kind: "side", item: item }); });
       this.unlockedToppings().forEach(function (item) { tray.push({ kind: "top", item: item }); });
       const buttonY = sideN === 1 && !stackedGrill ? 684 : Math.min(756, Math.max(684, fryerTrayY(side) + 50));
       trayY = buttonY - 48;
@@ -2332,7 +2344,7 @@
       if (c.leave <= 0) this.drawOrder(ctx, 70 + i * 125, 102, c);
     }, this);
 
-    const grillBusy = r.cook.some(function (s) { return s.item && s.item.state !== "burnt"; });
+    const grillBusy = this.region.id !== "smoothie" && r.cook.some(function (s) { return s.item && s.item.state !== "burnt"; });
     ART.drawGrillBed(ctx, 8, 326, 228, L.cook.length > 2 ? 186 : 118, grillBusy, this.t);
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "left";
@@ -2354,6 +2366,17 @@
     }, this);
     ART.drawTrash(ctx, L.trash.x, L.trash.y, true);
 
+    if (this.region.id === "smoothie") {
+      L.cook.forEach(function (s) {
+        const warn = r.cook[s.i].item && r.cook[s.i].item.state === "warning";
+        ctx.save();
+        ctx.translate(s.x + (warn ? Math.sin(this.t * 28) * 1.8 : 0), s.y);
+        const scale = this.popScale(s.x, s.y);
+        ctx.scale(scale, scale);
+        ART.drawBlenderSlot(ctx, r.cook[s.i], 0, 0, false);
+        ctx.restore();
+      }, this);
+    }
     L.cook.forEach(function (s) {
       const warn = r.cook[s.i].item && r.cook[s.i].item.state === "warning";
       const scale = this.popScale(s.x, s.y);
