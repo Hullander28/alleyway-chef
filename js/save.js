@@ -48,7 +48,28 @@
     save.globalRound = Math.max(1, save.globalRound | 0);
     save.cash = Math.max(0, save.cash | 0);
     save.regionIndex = save.regionIndex % 7;
-    save.version = 5;
+
+    // IAP & cosmetics fields (v6 additive migration)
+    save.adsRemoved = !!raw.adsRemoved;
+    save.allKitchensUnlocked = !!raw.allKitchensUnlocked;
+    const validSkins = new Set((AC.CHEF_SKINS || []).map(function (s) { return s.id; }));
+    const skins = new Set(["classic"]);
+    if (Array.isArray(raw.ownedSkins)) {
+      raw.ownedSkins.forEach(function (id) { if (validSkins.has(id)) skins.add(id); });
+    }
+    save.ownedSkins = Array.from(skins);
+    save.equippedSkin = skins.has(raw.equippedSkin) ? raw.equippedSkin : "classic";
+
+    const validThemes = new Set((AC.CART_THEMES || []).map(function (t) { return t.id; }));
+    const themes = new Set(["classic"]);
+    if (Array.isArray(raw.ownedThemes)) {
+      raw.ownedThemes.forEach(function (id) { if (validThemes.has(id)) themes.add(id); });
+    }
+    save.ownedThemes = Array.from(themes);
+    save.equippedTheme = themes.has(raw.equippedTheme) ? raw.equippedTheme : "classic";
+
+    save.processedTxIds = Array.isArray(raw.processedTxIds) ? raw.processedTxIds.slice(-200) : [];
+    save.version = 6;
     return save;
   }
 
@@ -70,13 +91,25 @@
     }
   }
 
-  function reset() {
+  function reset(preserveEntitlements) {
+    const prev = preserveEntitlements ? load() : null;
     try {
       localStorage.removeItem(AC.SAVE_KEY);
     } catch (err) {
       /* ignore */
     }
-    return AC.defaultSave();
+    const fresh = AC.defaultSave();
+    if (prev) {
+      fresh.adsRemoved = !!prev.adsRemoved;
+      fresh.allKitchensUnlocked = !!prev.allKitchensUnlocked;
+      fresh.ownedSkins = Array.isArray(prev.ownedSkins) && prev.ownedSkins.length ? prev.ownedSkins.slice() : ["classic"];
+      fresh.equippedSkin = fresh.ownedSkins.indexOf(prev.equippedSkin) !== -1 ? prev.equippedSkin : "classic";
+      fresh.ownedThemes = Array.isArray(prev.ownedThemes) && prev.ownedThemes.length ? prev.ownedThemes.slice() : ["classic"];
+      fresh.equippedTheme = fresh.ownedThemes.indexOf(prev.equippedTheme) !== -1 ? prev.equippedTheme : "classic";
+      fresh.processedTxIds = Array.isArray(prev.processedTxIds) ? prev.processedTxIds.slice(-200) : [];
+      persist(fresh);
+    }
+    return fresh;
   }
 
   AC.save = { load: load, persist: persist, reset: reset, clone: clone, migrate: migrate };

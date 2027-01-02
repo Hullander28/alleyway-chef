@@ -57,7 +57,12 @@
     this.scale = 1;
     this.ox = 0;
     this.oy = 0;
+    const self = this;
+    this._monetizationBound = false;
     this.bind();
+    this.bindMonetization();
+    setTimeout(function () { self.bindMonetization(); }, 0);
+    window.addEventListener("load", function () { self.bindMonetization(); });
     this.resize();
     this.syncMuteButton();
     this.showTitle();
@@ -82,8 +87,15 @@
     this.ui.shopBtn.addEventListener("click", function () {
       AC.audio.unlock();
       AC.audio.tap();
-      self.openShop(true);
+      self.openShop(true, "equip");
     });
+    if (this.ui.titleStoreBtn) {
+      this.ui.titleStoreBtn.addEventListener("click", function () {
+        AC.audio.unlock();
+        AC.audio.tap();
+        self.openShop(true, "store");
+      });
+    }
     this.ui.settingsBtn.addEventListener("click", function () {
       AC.audio.tap();
       self.openSettings();
@@ -205,6 +217,12 @@
         self.setShopTab("foods");
       });
     }
+    if (this.ui.shopTabStore) {
+      this.ui.shopTabStore.addEventListener("click", function () {
+        AC.audio.tap();
+        self.setShopTab("store");
+      });
+    }
     if (this.ui.removeAdsBtn) {
       this.ui.removeAdsBtn.addEventListener("click", function () {
         AC.audio.tap();
@@ -271,7 +289,7 @@
   };
 
   Game.prototype.confirmReset = function () {
-    this.save = AC.save.reset();
+    this.save = AC.save.reset(true);
     this.muted = false;
     this.musicMuted = false;
     AC.audio.setMuted(false);
@@ -311,18 +329,141 @@
     if (this.ui.resetConfirm) this.ui.resetConfirm.classList.add("hidden");
   };
 
+  Game.prototype.isStoreAvailable = function () {
+    return !!(
+      window.CrucibleMonetization &&
+      typeof window.CrucibleMonetization.isBillingAvailable === "function" &&
+      window.CrucibleMonetization.isBillingAvailable()
+    );
+  };
+
+  Game.prototype.bindMonetization = function () {
+    if (this._monetizationBound || !window.CrucibleMonetization) return;
+    const self = this;
+    this._monetizationBound = true;
+    const mon = window.CrucibleMonetization;
+    if (typeof mon.onStateChange === "function") {
+      mon.onStateChange(function () {
+        self.syncEntitlementsFromStore();
+        self.syncIapUi();
+        if (self.mode === "shop") self.renderShop();
+        if (self.mode === "map") self.renderTourMap();
+      });
+    }
+    if (typeof mon.onGrant === "function") {
+      mon.onGrant(function (productId, meta) {
+        self.applyPurchaseGrant(productId, meta);
+      });
+    }
+    this.syncEntitlementsFromStore();
+    this.syncIapUi();
+  };
+
+  Game.prototype.syncEntitlementsFromStore = function () {
+    const mon = window.CrucibleMonetization;
+    if (!mon || typeof mon.getOwnedProductIds !== "function") return;
+    let changed = false;
+    if (mon.isAdsRemoved && mon.isAdsRemoved() && !this.save.adsRemoved) {
+      this.save.adsRemoved = true;
+      changed = true;
+    }
+    const owned = mon.getOwnedProductIds();
+    const self = this;
+    owned.forEach(function (pid) {
+      if (self.applyNonConsumableEntitlement(pid, false)) changed = true;
+    });
+    if (changed) {
+      AC.save.persist(this.save);
+    }
+  };
+
+  Game.prototype.applyNonConsumableEntitlement = function (productId, autoEquip) {
+    let changed = false;
+    if (productId === "com.crucibleworks.alleywaychef.remove_ads" || productId === "remove_ads") {
+      if (!this.save.adsRemoved) {
+        this.save.adsRemoved = true;
+        changed = true;
+      }
+    } else if (productId === "com.crucibleworks.alleywaychef.unlock_kitchens") {
+      if (!this.save.allKitchensUnlocked) {
+        this.save.allKitchensUnlocked = true;
+        changed = true;
+      }
+    } else {
+      const skin = (AC.CHEF_SKINS || []).find(function (s) { return s.productId === productId; });
+      if (skin) {
+        if (this.save.ownedSkins.indexOf(skin.id) === -1) {
+          this.save.ownedSkins.push(skin.id);
+          changed = true;
+        }
+        if (autoEquip && this.save.equippedSkin !== skin.id) {
+          this.save.equippedSkin = skin.id;
+          changed = true;
+        }
+      }
+      const theme = (AC.CART_THEMES || []).find(function (t) { return t.productId === productId; });
+      if (theme) {
+        if (this.save.ownedThemes.indexOf(theme.id) === -1) {
+          this.save.ownedThemes.push(theme.id);
+          changed = true;
+        }
+        if (autoEquip && this.save.equippedTheme !== theme.id) {
+          this.save.equippedTheme = theme.id;
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  };
+
+  Game.prototype.applyPurchaseGrant = function (productId, meta) {
+    const mon = window.CrucibleMonetization;
+    const cat = (mon && typeof mon.getCatalog === "function") ? mon.getCatalog() : [];
+    const item = cat.find(function (p) { return p.id === productId; });
+    if (item && item.type === "consumable" && item.coins) {
+      const txId = (meta && meta.transactionId) || "";
+      if (txId) {
+        if (!Array.isArray(this.save.processedTxIds)) this.save.processedTxIds = [];
+        if (this.save.processedTxIds.indexOf(txId) !== -1) return;
+        this.save.processedTxIds.push(txId);
+        if (this.save.processedTxIds.length > 200) {
+          this.save.processedTxIds = this.save.processedTxIds.slice(-200);
+        }
+      }
+      this.save.cash += item.coins;
+      this.save.lifetimeCash = (this.save.lifetimeCash || 0) + item.coins;
+      AC.save.persist(this.save);
+      AC.audio.unlockSparkle();
+      haptic([14, 30, 14]);
+      if (this.ui.titleCash) this.ui.titleCash.textContent = "$" + this.save.cash;
+      if (this.ui.shopCash) this.ui.shopCash.textContent = "$" + this.save.cash;
+      if (this.mode === "shop") this.renderShop();
+      return;
+    }
+    const isFresh = !(meta && meta.restored);
+    if (this.applyNonConsumableEntitlement(productId, isFresh)) {
+      AC.save.persist(this.save);
+      if (isFresh) {
+        AC.audio.unlockSparkle();
+        haptic([14, 30, 14]);
+      }
+    }
+    this.syncIapUi();
+    if (this.mode === "shop") this.renderShop();
+    if (this.mode === "map") this.renderTourMap();
+  };
+
   Game.prototype.syncIapUi = function () {
-    const price = (window.CrucibleMonetization && window.CrucibleMonetization.priceLabel)
-      ? window.CrucibleMonetization.priceLabel()
-      : (AC.REMOVE_ADS_PRICE || "$6.99");
+    const mon = window.CrucibleMonetization;
+    const price = (mon && mon.priceLabel) ? mon.priceLabel() : (AC.REMOVE_ADS_PRICE || "$6.99");
     if (this.ui.iapPrice) this.ui.iapPrice.textContent = "Remove Ads " + price + " one-time";
     if (this.ui.removeAdsBtn) this.ui.removeAdsBtn.textContent = "Remove Ads (" + price + ")";
-    const native = window.CrucibleMonetization && window.CrucibleMonetization.isNative && window.CrucibleMonetization.isNative();
-    const qaIap = new URLSearchParams(window.location.search).get("iap") === "1";
-    const show = !!(native || qaIap);
+    const show = this.isStoreAvailable();
     if (this.ui.iapBlock) this.ui.iapBlock.classList.toggle("hidden", !show);
-    const removed = window.CrucibleMonetization && window.CrucibleMonetization.isAdsRemoved && window.CrucibleMonetization.isAdsRemoved();
-    if (this.ui.removeAdsBtn) this.ui.removeAdsBtn.classList.toggle("hidden", !!removed);
+    if (this.ui.titleStoreBtn) this.ui.titleStoreBtn.classList.toggle("hidden", !show);
+    if (this.ui.shopTabStore) this.ui.shopTabStore.classList.toggle("hidden", !show);
+    const removed = !!(this.save.adsRemoved || (mon && mon.isAdsRemoved && mon.isAdsRemoved()));
+    if (this.ui.removeAdsBtn) this.ui.removeAdsBtn.classList.toggle("hidden", removed);
   };
 
   Game.prototype.showTitle = function () {
@@ -342,6 +483,7 @@
     this.shift = null;
     this.replaying = false;
     this.hideCallouts();
+    this.syncIapUi();
     if (this.ui.timerWrap) this.ui.timerWrap.classList.remove("last-call");
     this.region = AC.regionByIndex(this.save.regionIndex);
     const regionText = "Tour " + this.save.tour + " · " + this.region.name;
@@ -2038,7 +2180,7 @@
         block.innerHTML = "<h3>Tour " + tour + " · " + region.name + "</h3>";
         for (let round = 1; round <= AC.roundsPerRegion(); round++) {
           const globalRound = (tour - 1) * 14 + regionIndex * 2 + round;
-          const unlocked = globalRound <= frontier;
+          const unlocked = globalRound <= frontier || !!self.save.allKitchensUnlocked;
           const key = self.roundKey(tour, regionIndex, round);
           const stars = self.save.bestStars[key] | 0;
           const best = self.save.bestCash[key] | 0;
@@ -2061,6 +2203,23 @@
         self.ui.tourMapList.appendChild(block);
       });
     }
+    if (!this.save.allKitchensUnlocked && this.isStoreAvailable()) {
+      const banner = document.createElement("button");
+      banner.type = "button";
+      banner.className = "tour-unlock-banner";
+      const price = (window.CrucibleMonetization && window.CrucibleMonetization.getProductPrice)
+        ? window.CrucibleMonetization.getProductPrice("com.crucibleworks.alleywaychef.unlock_kitchens")
+        : "$2.99";
+      banner.innerHTML =
+        "<span><strong>Unlock All 7 Kitchens</strong><small>Play any street food alley right away</small></span>" +
+        "<span class='tour-unlock-price'>" + price + "</span>";
+      banner.addEventListener("click", function () {
+        AC.audio.tap();
+        if (self.ui.tourMap) self.ui.tourMap.classList.add("hidden");
+        self.openShop(true, "store");
+      });
+      this.ui.tourMapList.appendChild(banner);
+    }
   };
 
   Game.prototype.startMappedRound = function (tour, regionIndex, roundInRegion, globalRound) {
@@ -2075,9 +2234,12 @@
     this.startRound();
   };
 
-  Game.prototype.openShop = function (fromTitle) {
+  Game.prototype.openShop = function (fromTitle, initialTab) {
     this.shopFromTitle = !!fromTitle;
-    this.shopTab = "equip";
+    const allowStore = this.isStoreAvailable();
+    if (initialTab === "store" && allowStore) this.shopTab = "store";
+    else if (initialTab === "foods") this.shopTab = "foods";
+    else this.shopTab = "equip";
     this.mode = "shop";
     this.region = AC.regionByIndex(fromTitle ? this.save.regionIndex : this.playRegionIndex());
     this.ui.title.classList.add("hidden");
@@ -2091,24 +2253,245 @@
   };
 
   Game.prototype.setShopTab = function (tab) {
-    this.shopTab = tab === "foods" ? "foods" : "equip";
+    if (tab === "store" && this.isStoreAvailable()) this.shopTab = "store";
+    else if (tab === "foods") this.shopTab = "foods";
+    else this.shopTab = "equip";
     this.syncShopTabs();
     const scroller = this.ui.shop && this.ui.shop.querySelector(".shop-scroll");
     if (scroller) scroller.scrollTop = 0;
   };
 
   Game.prototype.syncShopTabs = function () {
-    const foods = this.shopTab === "foods";
-    if (this.ui.upgradeList) this.ui.upgradeList.classList.toggle("hidden", foods);
-    if (this.ui.foodList) this.ui.foodList.classList.toggle("hidden", !foods);
+    const allowStore = this.isStoreAvailable();
+    if (this.shopTab === "store" && !allowStore) this.shopTab = "equip";
+    const tab = this.shopTab;
+    if (this.ui.upgradeList) this.ui.upgradeList.classList.toggle("hidden", tab !== "equip");
+    if (this.ui.foodList) this.ui.foodList.classList.toggle("hidden", tab !== "foods");
+    if (this.ui.storeList) this.ui.storeList.classList.toggle("hidden", tab !== "store");
     if (this.ui.shopTabEquip) {
-      this.ui.shopTabEquip.classList.toggle("active", !foods);
-      this.ui.shopTabEquip.setAttribute("aria-selected", foods ? "false" : "true");
+      this.ui.shopTabEquip.classList.toggle("active", tab === "equip");
+      this.ui.shopTabEquip.setAttribute("aria-selected", tab === "equip" ? "true" : "false");
     }
     if (this.ui.shopTabFoods) {
-      this.ui.shopTabFoods.classList.toggle("active", foods);
-      this.ui.shopTabFoods.setAttribute("aria-selected", foods ? "true" : "false");
+      this.ui.shopTabFoods.classList.toggle("active", tab === "foods");
+      this.ui.shopTabFoods.setAttribute("aria-selected", tab === "foods" ? "true" : "false");
     }
+    if (this.ui.shopTabStore) {
+      this.ui.shopTabStore.classList.toggle("hidden", !allowStore);
+      this.ui.shopTabStore.classList.toggle("active", tab === "store");
+      this.ui.shopTabStore.setAttribute("aria-selected", tab === "store" ? "true" : "false");
+    }
+    if (this.ui.shopTitle) {
+      this.ui.shopTitle.textContent = tab === "store" ? "Chef Store" : "Upgrade Shop";
+    }
+  };
+
+  Game.prototype.equipSkin = function (skinId) {
+    if (this.save.ownedSkins.indexOf(skinId) === -1) return;
+    this.save.equippedSkin = skinId;
+    AC.save.persist(this.save);
+    AC.audio.tap();
+    this.renderStore();
+  };
+
+  Game.prototype.equipTheme = function (themeId) {
+    if (this.save.ownedThemes.indexOf(themeId) === -1) return;
+    this.save.equippedTheme = themeId;
+    AC.save.persist(this.save);
+    AC.audio.tap();
+    this.renderStore();
+  };
+
+  Game.prototype.renderStore = function () {
+    const self = this;
+    const container = this.ui.storeList;
+    if (!container) return;
+    container.innerHTML = "";
+    const mon = window.CrucibleMonetization;
+    if (!this.isStoreAvailable() || !mon) return;
+
+    const catalog = mon.getCatalog ? mon.getCatalog() : [];
+    const busy = mon.isBusy ? mon.isBusy() : false;
+    const busyId = mon.getBusyProductId ? mon.getBusyProductId() : null;
+    const restoring = mon.isRestoring ? mon.isRestoring() : false;
+
+    function addHeading(text, sub) {
+      const h = document.createElement("div");
+      h.className = "store-section-head";
+      h.innerHTML = "<h3>" + text + "</h3>" + (sub ? "<span>" + sub + "</span>" : "");
+      container.appendChild(h);
+    }
+
+    // 1. Featured Upgrades (Remove Ads & Unlock All Kitchens)
+    addHeading("Featured Unlocks", "One-time purchases");
+    const bundles = catalog.filter(function (p) { return p.category === "bundles"; });
+    bundles.forEach(function (item) {
+      const owned = item.id === "com.crucibleworks.alleywaychef.remove_ads"
+        ? (self.save.adsRemoved || item.owned)
+        : (self.save.allKitchensUnlocked || item.owned);
+      const isItemBusy = busy && busyId === item.id;
+      const card = document.createElement("div");
+      card.className = "store-card store-featured" + (owned ? " is-owned" : "");
+      const icon = item.id.indexOf("remove_ads") !== -1 ? "🚫" : "🗺️";
+      card.innerHTML =
+        "<div class='store-card-icon'>" + icon + "</div>" +
+        "<div class='store-card-copy'><strong>" + item.name + "</strong><em>" + item.shortDesc + "</em></div>";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "store-btn" + (owned ? " owned" : " buy");
+      btn.disabled = owned || busy || !item.available;
+      btn.textContent = owned ? "Owned ✓" : isItemBusy ? "Buying…" : (item.price || item.fallbackPrice);
+      if (!owned) {
+        btn.addEventListener("click", function () {
+          AC.audio.tap();
+          mon.purchaseProduct(item.id);
+        });
+      }
+      card.appendChild(btn);
+      container.appendChild(card);
+    });
+
+    // 2. Tip Coin Packs
+    addHeading("Tip Coin Packs", "Spend on upgrades & menu");
+    const coinGrid = document.createElement("div");
+    coinGrid.className = "store-coin-grid";
+    const coins = catalog.filter(function (p) { return p.category === "coins"; });
+    coins.forEach(function (item) {
+      const isItemBusy = busy && busyId === item.id;
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "store-coin-card" + (item.badge ? " has-badge" : "");
+      card.disabled = busy || !item.available;
+      card.innerHTML =
+        (item.badge ? "<span class='store-badge'>" + item.badge + "</span>" : "") +
+        "<img class='store-coin-img' src='" + AC.PROPS.coin + "' alt='' />" +
+        "<strong class='store-coin-amt'>+$" + item.coins.toLocaleString() + "</strong>" +
+        "<span class='store-coin-name'>" + item.name + "</span>" +
+        "<span class='store-btn buy store-coin-price'>" + (isItemBusy ? "Buying…" : (item.price || item.fallbackPrice)) + "</span>";
+      card.addEventListener("click", function () {
+        AC.audio.tap();
+        mon.purchaseProduct(item.id);
+      });
+      coinGrid.appendChild(card);
+    });
+    container.appendChild(coinGrid);
+
+    // 3. Chef Skins
+    addHeading("Chef Skins", "Cosmetic look · equip anytime");
+    const skinGrid = document.createElement("div");
+    skinGrid.className = "store-cosmetic-grid";
+    (AC.CHEF_SKINS || []).forEach(function (skin) {
+      const prod = skin.productId ? catalog.find(function (p) { return p.id === skin.productId; }) : null;
+      const owned = !skin.productId || self.save.ownedSkins.indexOf(skin.id) !== -1 || (prod && prod.owned);
+      const equipped = self.save.equippedSkin === skin.id;
+      const isItemBusy = prod && busy && busyId === prod.id;
+      const card = document.createElement("div");
+      card.className = "store-cosmetic-card" + (equipped ? " is-equipped" : "");
+
+      const preview = document.createElement("canvas");
+      preview.width = 160;
+      preview.height = 76;
+      preview.className = "store-preview-canvas";
+      if (ART.renderSkinPreview) ART.renderSkinPreview(preview, skin.id);
+      card.appendChild(preview);
+
+      const copy = document.createElement("div");
+      copy.className = "store-cosmetic-copy";
+      copy.innerHTML = "<strong>" + skin.name + "</strong><em>" + skin.blurb + "</em>";
+      card.appendChild(copy);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      if (equipped) {
+        btn.className = "store-btn equipped";
+        btn.textContent = "Equipped ✓";
+        btn.disabled = true;
+      } else if (owned) {
+        btn.className = "store-btn equip";
+        btn.textContent = "Equip";
+        btn.disabled = busy;
+        btn.addEventListener("click", function () { self.equipSkin(skin.id); });
+      } else {
+        btn.className = "store-btn buy";
+        btn.disabled = busy || !prod || !prod.available;
+        btn.textContent = isItemBusy ? "Buying…" : ((prod && prod.price) || "$1.99");
+        btn.addEventListener("click", function () {
+          AC.audio.tap();
+          if (prod) mon.purchaseProduct(prod.id);
+        });
+      }
+      card.appendChild(btn);
+      skinGrid.appendChild(card);
+    });
+    container.appendChild(skinGrid);
+
+    // 4. Cart Themes
+    addHeading("Cart Themes", "Custom counter style in all 7 alleys");
+    const themeGrid = document.createElement("div");
+    themeGrid.className = "store-cosmetic-grid";
+    (AC.CART_THEMES || []).forEach(function (theme) {
+      const prod = theme.productId ? catalog.find(function (p) { return p.id === theme.productId; }) : null;
+      const owned = !theme.productId || self.save.ownedThemes.indexOf(theme.id) !== -1 || (prod && prod.owned);
+      const equipped = self.save.equippedTheme === theme.id;
+      const isItemBusy = prod && busy && busyId === prod.id;
+      const card = document.createElement("div");
+      card.className = "store-cosmetic-card" + (equipped ? " is-equipped" : "");
+
+      const preview = document.createElement("canvas");
+      preview.width = 160;
+      preview.height = 76;
+      preview.className = "store-preview-canvas";
+      if (ART.renderThemePreview) ART.renderThemePreview(preview, theme.id);
+      card.appendChild(preview);
+
+      const copy = document.createElement("div");
+      copy.className = "store-cosmetic-copy";
+      copy.innerHTML = "<strong>" + theme.name + "</strong><em>" + theme.blurb + "</em>";
+      card.appendChild(copy);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      if (equipped) {
+        btn.className = "store-btn equipped";
+        btn.textContent = "Equipped ✓";
+        btn.disabled = true;
+      } else if (owned) {
+        btn.className = "store-btn equip";
+        btn.textContent = "Equip";
+        btn.disabled = busy;
+        btn.addEventListener("click", function () { self.equipTheme(theme.id); });
+      } else {
+        btn.className = "store-btn buy";
+        btn.disabled = busy || !prod || !prod.available;
+        btn.textContent = isItemBusy ? "Buying…" : ((prod && prod.price) || "$1.99");
+        btn.addEventListener("click", function () {
+          AC.audio.tap();
+          if (prod) mon.purchaseProduct(prod.id);
+        });
+      }
+      card.appendChild(btn);
+      themeGrid.appendChild(card);
+    });
+    container.appendChild(themeGrid);
+
+    // 5. Restore Purchases footer (required for App Store / iOS)
+    const footer = document.createElement("div");
+    footer.className = "store-restore-wrap";
+    const restoreBtn = document.createElement("button");
+    restoreBtn.type = "button";
+    restoreBtn.className = "store-restore-btn";
+    restoreBtn.disabled = busy || restoring;
+    restoreBtn.textContent = restoring ? "Restoring…" : "Restore Purchases";
+    restoreBtn.addEventListener("click", function () {
+      AC.audio.tap();
+      mon.restorePurchases();
+    });
+    const note = document.createElement("p");
+    note.className = "store-restore-note";
+    note.textContent = "Non-consumable unlocks (Remove Ads, Kitchens, Skins & Themes) restore across reinstalls.";
+    footer.appendChild(restoreBtn);
+    footer.appendChild(note);
+    container.appendChild(footer);
   };
 
   Game.prototype.shopBuyPill = function (label, cost, state) {
@@ -2200,6 +2583,7 @@
     });
     if (this.ui.shopTabEquipDot) this.ui.shopTabEquipDot.classList.toggle("hidden", !equipReady);
     if (this.ui.shopTabFoodsDot) this.ui.shopTabFoodsDot.classList.toggle("hidden", !foodReady);
+    this.renderStore();
     this.syncShopTabs();
   };
 
@@ -2336,8 +2720,11 @@
       ART.drawCustomer(ctx, c, 70 + i * 125, 198, this.t);
     }, this);
 
-    ART.drawKitchen(ctx, this.region, L, this.t);
+    ART.drawKitchen(ctx, this.region, L, this.t, this.save.equippedTheme);
     ART.drawCat(ctx, 28, 246, this.t, r.combo);
+    if (ART.drawChefBadge) {
+      ART.drawChefBadge(ctx, 358, 248, this.t, r.combo, this.save.equippedSkin);
+    }
     r.customers.forEach(function (c, i) {
       if (!c) return;
       ART.drawPatience(ctx, c, 70 + i * 125);
@@ -2597,7 +2984,8 @@
         AC.save.persist(self.save);
       },
       endRound: function () { self.endRound(); },
-      openShop: function () { self.openShop(); },
+      openShop: function (fromTitle, tab) { self.openShop(fromTitle, tab); },
+      openStore: function () { self.openShop(true, "store"); },
       setTimeLeft: function (n) {
         if (self.round) self.round.timeLeft = n;
       },

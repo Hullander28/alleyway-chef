@@ -78,10 +78,13 @@
     shopBackSpacer: $("shopBackSpacer"),
     shopTabEquip: $("shopTabEquip"),
     shopTabFoods: $("shopTabFoods"),
+    shopTabStore: $("shopTabStore"),
+    titleStoreBtn: $("titleStoreBtn"),
     shopTabEquipDot: $("shopTabEquipDot"),
     shopTabFoodsDot: $("shopTabFoodsDot"),
     upgradeList: $("upgradeList"),
     foodList: $("foodList"),
+    storeList: $("storeList"),
     settingsCash: $("settingsCash"),
     settingsTour: $("settingsTour"),
     settingsMusic: $("settingsMusic"),
@@ -102,7 +105,12 @@
   window.AlleywayChef = game.debug();
   window.AlleywayChef.game = game;
 
-  if ("serviceWorker" in navigator) {
+  const isNativeCapacitor = !!(
+    window.Capacitor &&
+    typeof window.Capacitor.isNativePlatform === "function" &&
+    window.Capacitor.isNativePlatform()
+  );
+  if (!isNativeCapacitor && "serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("./sw.js").catch(function () {});
     });

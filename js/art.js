@@ -207,8 +207,9 @@
     return palettes[regionId] || palettes.american;
   }
 
-  function drawKitchen(ctx, region, layout, t) {
-    const pal = kitchenPalette(region && region.id);
+  function drawKitchen(ctx, region, layout, t, themeId) {
+    const theme = themeId && themeId !== "classic" && AC.themeById ? AC.themeById(themeId) : null;
+    const pal = (theme && theme.palette) ? theme.palette : kitchenPalette(region && region.id);
     ctx.save();
 
     const steel = ctx.createLinearGradient(0, 268, 0, 844);
@@ -236,6 +237,45 @@
     ctx.fillRect(0, 234, 390, 5);
     ctx.fillStyle = "rgba(40, 18, 8, 0.28)";
     ctx.fillRect(0, 266, 390, 6);
+
+    if (theme && theme.id === "neon") {
+      const pulse = 0.72 + 0.28 * Math.sin((t || 0) * 4.5);
+      ctx.save();
+      ctx.shadowColor = "#00f0ff";
+      ctx.shadowBlur = 10 * pulse;
+      ctx.fillStyle = "#00f0ff";
+      ctx.fillRect(0, 232, 390, 3);
+      ctx.shadowColor = "#ff2e93";
+      ctx.fillStyle = "#ff2e93";
+      ctx.fillRect(0, 270, 390, 2.5);
+      ctx.restore();
+    } else if (theme && theme.id === "gold") {
+      ctx.save();
+      ctx.fillStyle = "#a8182e";
+      ctx.fillRect(0, 232, 390, 5);
+      for (let i = 0; i < 16; i++) {
+        const bx = 12 + i * 24;
+        const glow = 0.65 + 0.35 * Math.sin((t || 0) * 4 + i * 0.7);
+        ctx.fillStyle = "rgba(255, 240, 175, " + glow.toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.arc(bx, 235, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (theme && theme.id === "sakura") {
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 200, 218, 0.85)";
+      ctx.fillRect(0, 232, 390, 3.5);
+      for (let i = 0; i < 7; i++) {
+        const px = (i * 58 + ((t || 0) * 14)) % 390;
+        const py = 242 + Math.sin((t || 0) * 2.4 + i) * 9;
+        ctx.fillStyle = "rgba(255, 218, 232, 0.85)";
+        ctx.beginPath();
+        ctx.ellipse(px, py, 4.5, 2.5, (t || 0) + i, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     ctx.fillStyle = "rgba(255,255,255,0.16)";
     roundRect(ctx, 10, 286, 300, 48, 12);
@@ -1013,6 +1053,274 @@
     ctx.restore();
   }
 
+
+  function drawChefCharacter(ctx, skin, t, combo) {
+    const s = skin || (AC.skinById ? AC.skinById("classic") : {
+      id: "classic", hat: "#fff7ea", hatBand: "#d94e2a", coat: "#2c2a35", scarf: "#e85d3a", accent: "#f7c96b", spark: "#ffd76e"
+    });
+    const bob = Math.sin((t || 0) * (combo >= 2 ? 7.5 : 3.2)) * (combo >= 2 ? 2.2 : 1.0);
+    ctx.save();
+    ctx.translate(0, bob);
+
+    // Subtle skin aura for premium skins or combos
+    if (s.id !== "classic" || (combo || 0) >= 3) {
+      const grd = ctx.createRadialGradient(0, -4, 4, 0, -4, 24);
+      grd.addColorStop(0, s.spark + "66");
+      grd.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(0, -4, 24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Shoulders / chef coat
+    ctx.fillStyle = s.coat;
+    ctx.beginPath();
+    ctx.roundRect(-16, 4, 32, 18, [10, 10, 4, 4]);
+    ctx.fill();
+    ctx.strokeStyle = s.accent;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Double-breasted buttons or happi collar
+    if (s.id === "sushi") {
+      ctx.strokeStyle = "#fff6e8";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-6, 5);
+      ctx.lineTo(2, 18);
+      ctx.moveTo(6, 5);
+      ctx.lineTo(-1, 14);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = s.accent;
+      ctx.beginPath();
+      ctx.arc(-4, 11, 1.5, 0, Math.PI * 2);
+      ctx.arc(4, 11, 1.5, 0, Math.PI * 2);
+      ctx.arc(-4, 16, 1.5, 0, Math.PI * 2);
+      ctx.arc(4, 16, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Neckerchief / scarf
+    ctx.fillStyle = s.scarf;
+    ctx.beginPath();
+    ctx.moveTo(-9, 5);
+    ctx.quadraticCurveTo(0, 12, 9, 5);
+    ctx.lineTo(5, 11);
+    ctx.lineTo(0, 14);
+    ctx.lineTo(-5, 11);
+    ctx.closePath();
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = "#f7cfa6";
+    ctx.beginPath();
+    ctx.arc(0, -3, 11.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(40,20,10,0.35)";
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Rosy cheeks + eyes + smile
+    ctx.fillStyle = "rgba(235, 110, 100, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(-6.5, -1, 2.3, 1.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(6.5, -1, 2.3, 1.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#22181c";
+    ctx.beginPath();
+    ctx.arc(-4.2, -3.5, 1.6, 0, Math.PI * 2);
+    ctx.arc(4.2, -3.5, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#3a1e18";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, -1.2, 3.6, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    // Hat per skin
+    if (s.id === "neon") {
+      // Cyber visor cap
+      ctx.fillStyle = s.hat;
+      ctx.beginPath();
+      ctx.arc(0, -9, 12, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = s.hatBand;
+      ctx.beginPath();
+      ctx.roundRect(-13, -11, 26, 4.5, 2.5);
+      ctx.fill();
+      // Glowing visor lens
+      ctx.fillStyle = "rgba(0, 240, 255, 0.45)";
+      ctx.beginPath();
+      ctx.roundRect(-9.5, -6.2, 19, 4.2, 2);
+      ctx.fill();
+      ctx.strokeStyle = "#00f0ff";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else if (s.id === "sushi") {
+      // Hair + traditional hachimaki headband
+      ctx.fillStyle = "#1c1824";
+      ctx.beginPath();
+      ctx.arc(0, -9, 11.5, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = s.hat;
+      ctx.beginPath();
+      ctx.roundRect(-12, -13, 24, 5.5, 2.5);
+      ctx.fill();
+      // Rising-sun emblem on headband
+      ctx.fillStyle = s.hatBand;
+      ctx.beginPath();
+      ctx.arc(0, -10.2, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      // Knot tails
+      ctx.strokeStyle = s.hat;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(11, -10);
+      ctx.lineTo(16, -6);
+      ctx.moveTo(11, -10);
+      ctx.lineTo(15, -13);
+      ctx.stroke();
+    } else {
+      // Chef toque (Classic or Golden)
+      ctx.fillStyle = s.hat;
+      ctx.beginPath();
+      ctx.arc(-6, -18, 6.2, 0, Math.PI * 2);
+      ctx.arc(0, -21, 7.2, 0, Math.PI * 2);
+      ctx.arc(6, -18, 6.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(-10.5, -17, 21, 7, 2);
+      ctx.fill();
+      ctx.fillStyle = s.hatBand;
+      ctx.fillRect(-10.5, -12.5, 21, 3.2);
+      if (s.id === "gold") {
+        // Crown star emblem
+        ctx.fillStyle = "#ffd54f";
+        ctx.beginPath();
+        ctx.arc(0, -11, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Animated combo / skin sparkles
+    if (s.id !== "classic" || (combo || 0) >= 2) {
+      const ang = (t || 0) * 3.2;
+      for (let i = 0; i < 3; i++) {
+        const a = ang + i * 2.1;
+        const sx = Math.cos(a) * 19;
+        const sy = -6 + Math.sin(a * 1.3) * 12;
+        ctx.fillStyle = s.spark;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawChefBadge(ctx, x, y, t, combo, skinId) {
+    const skin = AC.skinById ? AC.skinById(skinId || "classic") : null;
+    ctx.save();
+    ctx.translate(x, y);
+    // Warm circular badge frame on counter
+    ctx.fillStyle = "rgba(16, 12, 22, 0.72)";
+    ctx.beginPath();
+    ctx.arc(0, 0, 23, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = skin ? skin.accent : "#f7c96b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, 21, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(0, 4);
+    ctx.scale(0.84, 0.84);
+    drawChefCharacter(ctx, skin, t, combo);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function renderSkinPreview(canvas, skinId) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    const skin = AC.skinById ? AC.skinById(skinId) : null;
+    const bg = ctx.createRadialGradient(w / 2, h * 0.4, 4, w / 2, h / 2, w * 0.65);
+    bg.addColorStop(0, skin ? skin.coat : "#2c2a35");
+    bg.addColorStop(1, "#120d18");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(w / 2, h * 0.6);
+    const sc = Math.min(w, h) / 56;
+    ctx.scale(sc, sc);
+    drawChefCharacter(ctx, skin, 1.2, 3);
+    ctx.restore();
+  }
+
+  function renderThemePreview(canvas, themeId) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    const theme = AC.themeById ? AC.themeById(themeId) : null;
+    const pal = (theme && theme.palette) ? theme.palette : kitchenPalette("american");
+
+    // Backdrop sky
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, "#141022");
+    sky.addColorStop(1, pal.steel1);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Steel body
+    ctx.fillStyle = pal.steel0;
+    ctx.fillRect(0, h * 0.52, w, h * 0.48);
+
+    // Tile backsplash
+    ctx.fillStyle = pal.tile;
+    ctx.fillRect(0, h * 0.52, w, h * 0.22);
+    ctx.fillStyle = "rgba(255,255,255,0.2)";
+    for (let x = 4; x < w; x += 14) {
+      ctx.fillRect(x, h * 0.55, 10, 7);
+    }
+
+    // Counter bar
+    const bar = ctx.createLinearGradient(0, h * 0.34, 0, h * 0.54);
+    bar.addColorStop(0, pal.bar0);
+    bar.addColorStop(1, pal.bar1);
+    ctx.fillStyle = bar;
+    ctx.fillRect(0, h * 0.34, w, h * 0.2);
+
+    // Theme trim accent
+    ctx.fillStyle = pal.trim;
+    ctx.fillRect(0, h * 0.33, w, 3.5);
+    if (themeId === "neon") {
+      ctx.fillStyle = "#ff2e93";
+      ctx.fillRect(0, h * 0.53, w, 3);
+    } else if (themeId === "gold") {
+      for (let x = 8; x < w; x += 12) {
+        ctx.fillStyle = "#fff1b0";
+        ctx.beginPath();
+        ctx.arc(x, h * 0.36, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (themeId === "sakura") {
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = "#ffd6e6";
+        ctx.beginPath();
+        ctx.ellipse(12 + i * 16, h * 0.2 + (i % 2) * 8, 4, 2.2, 0.5 + i, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
   AC.art = {
     drawToppingBadge: drawToppingBadge,
     drawAssembledPlate: drawAssembledPlate,
@@ -1053,5 +1361,8 @@
     drawCat: drawCat,
     drawPopup: drawPopup,
     drawParticle: drawParticle,
+    drawChefBadge: drawChefBadge,
+    renderSkinPreview: renderSkinPreview,
+    renderThemePreview: renderThemePreview,
   };
 })(window);

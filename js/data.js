@@ -441,6 +441,120 @@
     return qa ? t * 0.35 : t;
   }
 
+  const CHEF_SKINS = [
+    {
+      id: "classic",
+      name: "Alley Classic",
+      blurb: "Crisp white chef toque & midnight apron.",
+      productId: null,
+      hat: "#fff7ea",
+      hatBand: "#d94e2a",
+      coat: "#2c2a35",
+      scarf: "#e85d3a",
+      accent: "#f7c96b",
+      spark: "#ffd76e",
+    },
+    {
+      id: "gold",
+      name: "Golden Toque Chef",
+      blurb: "Gold-trimmed toque, royal jacket & golden combo aura.",
+      productId: "com.crucibleworks.alleywaychef.skin_chef_gold",
+      hat: "#ffe8a3",
+      hatBand: "#c98b18",
+      coat: "#1d1824",
+      scarf: "#d42b3c",
+      accent: "#ffd54f",
+      spark: "#ffe066",
+    },
+    {
+      id: "neon",
+      name: "Neon Street Chef",
+      blurb: "Cyber visor cap, neon-trim apron & electric sparks.",
+      productId: "com.crucibleworks.alleywaychef.skin_chef_neon",
+      hat: "#1a1830",
+      hatBand: "#00f0ff",
+      coat: "#161428",
+      scarf: "#ff2e93",
+      accent: "#00f0ff",
+      spark: "#ff4db8",
+    },
+    {
+      id: "sushi",
+      name: "Tokyo Master Chef",
+      blurb: "Hachimaki headband, indigo happi coat & warm embers.",
+      productId: "com.crucibleworks.alleywaychef.skin_chef_sushi",
+      hat: "#fff8ee",
+      hatBand: "#d92b3a",
+      coat: "#1b3358",
+      scarf: "#f2b84b",
+      accent: "#ff6b4a",
+      spark: "#ff8c5a",
+    },
+  ];
+
+  const CART_THEMES = [
+    {
+      id: "classic",
+      name: "Alley Classic",
+      blurb: "Signature regional street cart look for every alley.",
+      productId: null,
+      palette: null,
+    },
+    {
+      id: "neon",
+      name: "Neon Cyberpunk Cart",
+      blurb: "Obsidian steel counter with glowing cyan & magenta neon.",
+      productId: "com.crucibleworks.alleywaychef.theme_cart_neon",
+      palette: {
+        bar0: "#282048",
+        bar1: "#140e28",
+        trim: "#00f0ff",
+        tile: "#241942",
+        steel0: "#2b2548",
+        steel1: "#151226",
+        glow: "#ff2e93",
+      },
+    },
+    {
+      id: "gold",
+      name: "Royal Gold Cart",
+      blurb: "Brushed brass counter, crimson trim & marquee bulbs.",
+      productId: "com.crucibleworks.alleywaychef.theme_cart_gold",
+      palette: {
+        bar0: "#f5cf70",
+        bar1: "#9e6816",
+        trim: "#c92038",
+        tile: "#6b222a",
+        steel0: "#f5e3b0",
+        steel1: "#a67d34",
+        glow: "#ffe184",
+      },
+    },
+    {
+      id: "sakura",
+      name: "Sakura Lantern Cart",
+      blurb: "Warm cedar counter, blossom tiles & drifting petals.",
+      productId: "com.crucibleworks.alleywaychef.theme_cart_sakura",
+      palette: {
+        bar0: "#e6a89c",
+        bar1: "#8f4e48",
+        trim: "#ffc9d9",
+        tile: "#f2c6d4",
+        steel0: "#fff1f5",
+        steel1: "#cfa0ae",
+        glow: "#ff9ebb",
+      },
+    },
+  ];
+
+  function skinById(id) {
+    return CHEF_SKINS.find(function (s) { return s.id === id; }) || CHEF_SKINS[0];
+  }
+
+  function themeById(id) {
+    return CART_THEMES.find(function (t) { return t.id === id; }) || CART_THEMES[0];
+  }
+
   function defaultSave() {
     const unlockedFoods = {};
     const unlockedToppings = {};
@@ -480,6 +594,13 @@
       musicMuted: false,
       tutorialSeen: false,
       roundsCleared: 0,
+      adsRemoved: false,
+      allKitchensUnlocked: false,
+      ownedSkins: ["classic"],
+      equippedSkin: "classic",
+      ownedThemes: ["classic"],
+      equippedTheme: "classic",
+      processedTxIds: [],
     };
   }
 
@@ -514,6 +635,10 @@
   global.AC.fryerCount = fryerCount;
   global.AC.drinkCount = drinkCount;
   global.AC.drinkRefillTime = drinkRefillTime;
+  global.AC.CHEF_SKINS = CHEF_SKINS;
+  global.AC.CART_THEMES = CART_THEMES;
+  global.AC.skinById = skinById;
+  global.AC.themeById = themeById;
   global.AC.defaultSave = defaultSave;
   global.AC.REMOVE_ADS_PRICE = REMOVE_ADS_PRICE;
   global.AC.APP_PRICE_LABEL = APP_PRICE_LABEL;
